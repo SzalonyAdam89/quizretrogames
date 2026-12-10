@@ -1,0 +1,2951 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RETRO GAMING QUIZ ★ ARCADE EDITION</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Czcionki retro arcade + czytelna typografia -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-cyan: #00f5d4;
+            --neon-pink: #ff2a85;
+            --neon-yellow: #ffd166;
+            --neon-purple: #9b5de5;
+            --arcade-bg: #070913;
+            --arcade-panel: #0f1426;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            background-color: var(--arcade-bg);
+            color: #f8fafc;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            overflow-x: hidden;
+        }
+
+        .font-arcade {
+            font-family: 'Press Start 2P', monospace;
+            letter-spacing: 0.04em;
+            line-height: 1.45;
+        }
+
+        /* Tło siatki i subtelny efekt skanowania CRT */
+        .arcade-bg-grid {
+            background-color: var(--arcade-bg);
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(155, 93, 229, 0.22), transparent 55%),
+                radial-gradient(circle at 85% 20%, rgba(0, 245, 212, 0.12), transparent 45%),
+                linear-gradient(rgba(0, 245, 212, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 245, 212, 0.04) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+        }
+
+        .crt-scanlines {
+            position: relative;
+        }
+
+        .crt-scanlines::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 40;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(0, 0, 0, 0) 0px,
+                rgba(0, 0, 0, 0) 2px,
+                rgba(0, 0, 0, 0.16) 3px,
+                rgba(0, 0, 0, 0.16) 4px
+            );
+        }
+
+        .neon-title {
+            color: #fff;
+            text-shadow:
+                0 0 8px rgba(0, 245, 212, 0.85),
+                0 0 20px rgba(255, 42, 133, 0.65),
+                0 3px 0 #1e1b4b;
+        }
+
+        .arcade-card {
+            background: linear-gradient(180deg, rgba(19, 26, 49, 0.96) 0%, rgba(10, 14, 28, 0.98) 100%);
+            border: 2px solid rgba(0, 245, 212, 0.35);
+            box-shadow:
+                0 0 0 1px rgba(155, 93, 229, 0.25),
+                0 18px 45px rgba(0, 0, 0, 0.65),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .arcade-btn {
+            transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .arcade-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+        }
+
+        .arcade-btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .arcade-btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
+
+        @keyframes blinkArcade {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0.25; }
+        }
+
+        .blink-arcade {
+            animation: blinkArcade 1.1s infinite;
+        }
+
+        .answer-btn {
+            background: rgba(15, 23, 42, 0.92);
+            border: 2px solid rgba(148, 163, 184, 0.35);
+            transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .answer-btn:hover:not(:disabled) {
+            transform: translateX(4px);
+            border-color: var(--neon-cyan);
+            background: rgba(17, 36, 58, 0.95);
+        }
+
+        .answer-correct {
+            border-color: #34d399 !important;
+            background: rgba(6, 78, 59, 0.72) !important;
+            box-shadow: 0 0 18px rgba(52, 211, 153, 0.35);
+        }
+
+        .answer-wrong {
+            border-color: #fb7185 !important;
+            background: rgba(136, 19, 55, 0.72) !important;
+            box-shadow: 0 0 18px rgba(251, 113, 133, 0.35);
+        }
+
+        .answer-dimmed {
+            opacity: 0.22;
+            pointer-events: none;
+        }
+
+        .chip-active {
+            border-color: var(--neon-cyan) !important;
+            background: rgba(0, 245, 212, 0.16) !important;
+            color: #fff !important;
+            box-shadow: 0 0 12px rgba(0, 245, 212, 0.25);
+        }
+
+        /* Toast powiadomień */
+        #retro-toast {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+    </style>
+</head>
+<body class="arcade-bg-grid crt-scanlines min-h-screen flex flex-col justify-between text-slate-100">
+
+    <!-- Górny pasek HUD automatu Arcade -->
+    <header class="w-full max-w-4xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5">
+        <div class="bg-slate-950/90 border-2 border-cyan-500/40 rounded-2xl px-3 sm:px-5 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+            <!-- Lewa strona: TOP RECORD + powrót do menu -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button type="button" data-action="go-menu" class="arcade-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-cyan-400/50 text-cyan-300 font-arcade text-[9px] sm:text-[10px]">
+                    ⌂ MENU
+                </button>
+                <div class="flex flex-col">
+                    <span id="hud-top-label" class="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">TOP RECORD</span>
+                    <span id="hud-top-score" class="font-arcade text-xs sm:text-sm text-amber-400">000000</span>
+                </div>
+            </div>
+
+            <!-- Środek: migający CREDIT -->
+            <div class="hidden md:flex items-center gap-2">
+                <span class="blink-arcade font-arcade text-[10px] text-pink-400 px-2.5 py-1 rounded bg-pink-950/60 border border-pink-500/40">
+                    CREDIT 01
+                </span>
+            </div>
+
+            <!-- Prawa strona: Dźwięk 8-bit oraz przełącznik języka PL / EN -->
+            <div class="flex items-center gap-2">
+                <button type="button" id="btn-sound-toggle" data-action="toggle-sound" class="arcade-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200" title="8-bit SFX">
+                    🔊 SFX
+                </button>
+                <div class="flex rounded-lg overflow-hidden border border-cyan-500/50 bg-slate-900">
+                    <button type="button" id="btn-lang-pl" data-action="set-lang" data-lang="pl" class="px-2.5 py-1.5 font-arcade text-[9px] sm:text-[10px] bg-cyan-500 text-slate-950 font-bold">
+                        PL
+                    </button>
+                    <button type="button" id="btn-lang-en" data-action="set-lang" data-lang="en" class="px-2.5 py-1.5 font-arcade text-[9px] sm:text-[10px] text-slate-300 hover:text-white">
+                        EN
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Główny kontener ekranów gry -->
+    <main class="w-full max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 flex flex-col justify-center">
+
+        <!-- =====================================================================
+             EKRAN 1: MENU GŁÓWNE ARCADE
+             ===================================================================== -->
+        <section id="screen-menu" class="arcade-card rounded-3xl p-4 sm:p-8">
+            <div class="text-center mb-6">
+                <p id="menu-kicker" class="font-arcade text-[9px] sm:text-[11px] text-cyan-300 mb-2">
+                    ★ 100 PYTAŃ • 8/16/32-BIT • KLASYKI PC &amp; PL ★
+                </p>
+                <h1 class="neon-title font-arcade text-xl sm:text-3xl md:text-4xl mb-3">
+                    RETRO QUIZ
+                </h1>
+                <p id="menu-subtitle" class="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto">
+                    Sprawdź wiedzę o klasycznych grach z automatów, konsol i starych komputerów. Losowe pytania, koła ratunkowe i wspólna tabela rekordów!
+                </p>
+            </div>
+
+            <!-- Baner wyzwania od znajomego (po wejściu z linku wyzwania) -->
+            <div id="challenge-banner" class="hidden mb-5 bg-amber-950/60 border-2 border-amber-400/70 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div>
+                    <div id="challenge-banner-title" class="font-arcade text-[10px] sm:text-xs text-amber-300 mb-1">
+                        ⚔️ WYZWANIE ZNAJOMEGO AKTYWNE!
+                    </div>
+                    <p id="challenge-banner-desc" class="text-xs sm:text-sm text-amber-100"></p>
+                </div>
+                <button type="button" data-action="clear-challenge" class="arcade-btn shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-amber-400/50 text-xs font-semibold text-amber-200">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Ustawienia rundy w stylu automatu arcade -->
+            <div class="space-y-4 mb-6">
+                <!-- 1. Liczba pytań w rundzie -->
+                <div class="bg-slate-950/75 border border-slate-800 rounded-2xl p-3.5 sm:p-4">
+                    <div id="label-round-len" class="font-arcade text-[9px] sm:text-[10px] text-cyan-300 mb-2.5">
+                        ▶ DŁUGOŚĆ RUNDY
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" data-action="select-round-len" data-len="10" class="round-len-btn arcade-btn py-2 px-2 rounded-xl border border-slate-700 bg-slate-900 text-xs sm:text-sm font-semibold text-slate-200">
+                            ⚡ 10
+                        </button>
+                        <button type="button" data-action="select-round-len" data-len="15" class="round-len-btn chip-active arcade-btn py-2 px-2 rounded-xl border border-slate-700 bg-slate-900 text-xs sm:text-sm font-semibold text-slate-200">
+                            🕹️ 15
+                        </button>
+                        <button type="button" data-action="select-round-len" data-len="25" class="round-len-btn arcade-btn py-2 px-2 rounded-xl border border-slate-700 bg-slate-900 text-xs sm:text-sm font-semibold text-slate-200">
+                            🏆 25
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Wybór kategorii / epoki -->
+                <div class="bg-slate-950/75 border border-slate-800 rounded-2xl p-3.5 sm:p-4">
+                    <div id="label-category" class="font-arcade text-[9px] sm:text-[10px] text-pink-400 mb-2.5">
+                        ▶ KATEGORIA / EPOKA
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                        <button type="button" data-action="select-category" data-cat="all" id="cat-btn-all" class="cat-btn chip-active arcade-btn py-2 px-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-semibold text-slate-200">
+                            Wszystkie
+                        </button>
+                        <button type="button" data-action="select-category" data-cat="pegasus8bit" id="cat-btn-pegasus8bit" class="cat-btn arcade-btn py-2 px-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-semibold text-slate-200">
+                            Pegasus / 8-bit
+                        </button>
+                        <button type="button" data-action="select-category" data-cat="pc" id="cat-btn-pc" class="cat-btn arcade-btn py-2 px-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-semibold text-slate-200">
+                            Klasyki PC
+                        </button>
+                        <button type="button" data-action="select-category" data-cat="ps1consoles" id="cat-btn-ps1consoles" class="cat-btn arcade-btn py-2 px-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-semibold text-slate-200">
+                            PS1 i Konsole
+                        </button>
+                        <button type="button" data-action="select-category" data-cat="polish" id="cat-btn-polish" class="cat-btn arcade-btn col-span-2 sm:col-span-1 py-2 px-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-semibold text-slate-200">
+                            Polskie Retro
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. Tryb gry: STANDARD vs SURVIVAL (3 serca) -->
+                <div class="bg-slate-950/75 border border-slate-800 rounded-2xl p-3.5 sm:p-4">
+                    <div id="label-game-mode" class="font-arcade text-[9px] sm:text-[10px] text-amber-300 mb-2.5">
+                        ▶ TRYB ROZGRYWKI
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button type="button" id="mode-btn-standard" data-action="select-game-mode" data-mode="standard" class="mode-btn chip-active arcade-btn py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-900 text-xs sm:text-sm font-semibold text-slate-200 text-left">
+                            ⚡ STANDARD — Pełna runda na punkty i serię
+                        </button>
+                        <button type="button" id="mode-btn-survival" data-action="select-game-mode" data-mode="survival" class="mode-btn arcade-btn py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-900 text-xs sm:text-sm font-semibold text-slate-200 text-left">
+                            ❤️❤️❤️ SURVIVAL — 3 życia, każdy błąd rani!
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Główne przyciski akcji menu -->
+            <div class="flex flex-col gap-3">
+                <button type="button" id="btn-start-game" data-action="start-game" class="arcade-btn w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 text-slate-950 font-arcade text-xs sm:text-base font-bold shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2">
+                    <span>▶</span>
+                    <span id="btn-start-text">1 PLAYER START</span>
+                </button>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button type="button" data-action="open-leaderboard" class="arcade-btn py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-amber-400/50 text-amber-300 font-arcade text-[10px] sm:text-xs flex items-center justify-center gap-2">
+                        <span>🏆</span>
+                        <span id="btn-menu-scores">HIGH SCORES</span>
+                    </button>
+                    <button type="button" data-action="open-rules" class="arcade-btn py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-purple-400/50 text-purple-300 font-arcade text-[10px] sm:text-xs flex items-center justify-center gap-2">
+                        <span>📖</span>
+                        <span id="btn-menu-rules">ZASADY / RULES</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             EKRAN 2: ROZGRYWKA (PYTANIA, ZEGAR, ŻYCIA, POWER-UPY, CIEKAWOSTKA)
+             ===================================================================== -->
+        <section id="screen-game" class="hidden arcade-card rounded-3xl p-4 sm:p-7">
+            <!-- Pasek stanu pytania -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <span id="game-q-counter" class="font-arcade text-[10px] sm:text-xs text-cyan-300 bg-slate-900 px-3 py-1.5 rounded-xl border border-cyan-500/30">
+                        Q 1/15
+                    </span>
+                    <span id="game-streak-badge" class="font-arcade text-[9px] sm:text-[10px] text-amber-300 bg-amber-950/60 px-2.5 py-1.5 rounded-xl border border-amber-400/30">
+                        🔥 x1
+                    </span>
+                    <span id="game-hearts" class="hidden font-arcade text-xs sm:text-sm text-rose-400 bg-rose-950/60 px-2.5 py-1 rounded-xl border border-rose-500/40">
+                        ❤️❤️❤️
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="text-right">
+                        <div id="game-score-label" class="text-[10px] uppercase text-slate-400">SCORE</div>
+                        <div id="game-score-val" class="font-arcade text-xs sm:text-sm text-emerald-300">0</div>
+                    </div>
+                    <div id="game-timer-box" class="font-arcade text-xs sm:text-sm px-3 py-1.5 rounded-xl bg-slate-900 border-2 border-cyan-400/60 text-cyan-300">
+                        15s
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pasek postępu czasu -->
+            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden mb-4 border border-slate-800">
+                <div id="timer-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-amber-300 transition-all duration-150" style="width: 100%;"></div>
+            </div>
+
+            <!-- Koła ratunkowe Arcade: 50/50 oraz +5s -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <span id="game-cat-pill" class="text-xs px-3 py-1 rounded-full bg-purple-950/80 border border-purple-400/40 text-purple-200 font-medium">
+                    Kategoria
+                </span>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="btn-powerup-5050" data-action="powerup-5050" class="arcade-btn px-3 py-1.5 rounded-xl bg-fuchsia-950/80 hover:bg-fuchsia-900 border border-fuchsia-400/60 text-fuchsia-200 font-arcade text-[9px] sm:text-[10px]">
+                        ✂️ 50/50
+                    </button>
+                    <button type="button" id="btn-powerup-time" data-action="powerup-time" class="arcade-btn px-3 py-1.5 rounded-xl bg-sky-950/80 hover:bg-sky-900 border border-sky-400/60 text-sky-200 font-arcade text-[9px] sm:text-[10px]">
+                        ⏳ +5s
+                    </button>
+                </div>
+            </div>
+
+            <!-- Treść pytania -->
+            <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-4 sm:p-5 mb-4">
+                <h2 id="question-text" class="text-base sm:text-xl font-bold text-white leading-snug">
+                    Ładowanie pytania...
+                </h2>
+            </div>
+
+            <!-- 4 odpowiedzi A / B / C / D -->
+            <div id="answers-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4"></div>
+
+            <!-- Ramka ciekawostki po udzieleniu odpowiedzi lub upływie czasu -->
+            <div id="trivia-box" class="hidden bg-indigo-950/65 border-2 border-cyan-400/45 rounded-2xl p-4 mb-4">
+                <div class="flex items-start gap-2.5">
+                    <span class="text-lg">💡</span>
+                    <div>
+                        <div id="trivia-title" class="font-arcade text-[9px] sm:text-[10px] text-cyan-300 mb-1">
+                            CIEKAWOSTKA RETRO
+                        </div>
+                        <p id="trivia-text" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Przycisk przejścia do następnego pytania -->
+            <div id="next-step-wrap" class="hidden flex justify-end">
+                <button type="button" id="btn-next-question" data-action="next-question" class="arcade-btn w-full sm:w-auto py-3 px-6 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-400 text-slate-950 font-arcade text-[10px] sm:text-xs font-bold">
+                    NASTĘPNE PYTANIE ▶
+                </button>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             EKRAN 3: PODSUMOWANIE RUNDY + KARTA PNG + WYZWANIE ZNAJOMEGO
+             ===================================================================== -->
+        <section id="screen-result" class="hidden arcade-card rounded-3xl p-4 sm:p-8 text-center">
+            <p id="result-kicker" class="font-arcade text-[9px] sm:text-[11px] text-pink-400 mb-2">
+                RUNDA ZAKOŃCZONA
+            </p>
+            <h2 id="result-rank-title" class="neon-title font-arcade text-lg sm:text-2xl mb-2">
+                MISTRZ PIXELI
+            </h2>
+            <p id="result-reason" class="text-xs sm:text-sm text-slate-300 mb-5"></p>
+
+            <!-- Porównanie z wynikiem rzucającego wyzwanie (jeśli aktywne) -->
+            <div id="challenge-compare-box" class="hidden mb-5 bg-amber-950/55 border border-amber-400/60 rounded-2xl p-3.5 text-xs sm:text-sm text-amber-200"></div>
+
+            <!-- Statystyki rundy -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-4 mb-6">
+                <div class="bg-slate-950/90 border border-cyan-500/35 rounded-2xl p-3">
+                    <div id="res-label-score" class="text-[10px] uppercase text-slate-400 mb-1">PUNKTY</div>
+                    <div id="res-val-score" class="font-arcade text-sm sm:text-lg text-cyan-300">0</div>
+                </div>
+                <div class="bg-slate-950/90 border border-emerald-500/35 rounded-2xl p-3">
+                    <div id="res-label-hits" class="text-[10px] uppercase text-slate-400 mb-1">TRAFIONE</div>
+                    <div id="res-val-hits" class="font-arcade text-sm sm:text-lg text-emerald-300">0/15</div>
+                </div>
+                <div class="bg-slate-950/90 border border-amber-500/35 rounded-2xl p-3">
+                    <div id="res-label-streak" class="text-[10px] uppercase text-slate-400 mb-1">MAX SERIA</div>
+                    <div id="res-val-streak" class="font-arcade text-sm sm:text-lg text-amber-300">0</div>
+                </div>
+            </div>
+
+            <!-- Zapis wyniku do tabeli HIGH SCORES -->
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 mb-5 max-w-lg mx-auto">
+                <label id="label-nick-input" for="player-nick-input" class="block text-xs text-slate-300 font-semibold mb-2">
+                    Wpisz swój nick do tabeli rekordów:
+                </label>
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <input id="player-nick-input" type="text" maxlength="16" placeholder="RETRO_FAN" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-cyan-500/40 text-white text-sm focus:outline-none focus:border-cyan-300">
+                    <button type="button" id="btn-save-score" data-action="save-score" class="arcade-btn px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-arcade text-[10px] sm:text-xs font-bold">
+                        ZAPISZ WYNIK
+                    </button>
+                </div>
+                <p id="score-saved-msg" class="hidden text-xs text-emerald-300 mt-2 font-medium"></p>
+            </div>
+
+            <!-- Przyciski akcji: Zagraj ponownie, Kopiuj wynik, Pobierz kartę PNG, Wyzwij znajomego -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto mb-5">
+                <button type="button" id="btn-play-again" data-action="start-game" class="arcade-btn py-3.5 px-4 rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-arcade text-[10px] sm:text-xs font-bold">
+                    🔄 ZAGRAJ PONOWNIE
+                </button>
+                <button type="button" id="btn-challenge-friend" data-action="challenge-friend" class="arcade-btn py-3.5 px-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-arcade text-[10px] sm:text-xs font-bold">
+                    ⚔️ WYZWIJ ZNAJOMEGO
+                </button>
+                <button type="button" id="btn-copy-result" data-action="copy-result" class="arcade-btn py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/40 text-cyan-200 font-arcade text-[9px] sm:text-[10px]">
+                    📋 KOPIUJ WYNIK
+                </button>
+                <button type="button" id="btn-download-card" data-action="download-card" class="arcade-btn py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-pink-400/50 text-pink-200 font-arcade text-[9px] sm:text-[10px]">
+                    🖼️ POBIERZ KARTĘ PNG
+                </button>
+            </div>
+
+            <!-- Podgląd karty PNG (ukryty canvas roboczy) -->
+            <canvas id="result-card-canvas" width="900" height="500" class="hidden"></canvas>
+
+            <button type="button" data-action="open-leaderboard" class="arcade-btn px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-400/40 text-amber-300 font-arcade text-[9px] sm:text-[10px]">
+                🏆 ZOBACZ TABELĘ HIGH SCORES
+            </button>
+        </section>
+
+        <!-- =====================================================================
+             EKRAN 4: TABELA HIGH SCORES + STATYSTYKI + KONFIGURACJA FIREBASE
+             ===================================================================== -->
+        <section id="screen-leaderboard" class="hidden arcade-card rounded-3xl p-4 sm:p-7">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 id="lb-title" class="neon-title font-arcade text-base sm:text-xl">
+                        🏆 HIGH SCORES
+                    </h2>
+                    <span id="lb-mode-badge" class="inline-block mt-1 font-arcade text-[8px] sm:text-[9px] px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-slate-300">
+                        TRYB LOKALNY • SESJA
+                    </span>
+                </div>
+                <button type="button" id="btn-toggle-fb-panel" data-action="toggle-firebase-panel" class="arcade-btn px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-cyan-400/50 text-cyan-200 text-xs font-semibold">
+                    ⚙️ Konfiguracja Firebase (Online)
+                </button>
+            </div>
+
+            <!-- Panel konfiguracji Firebase (ukryty domyślnie) -->
+            <div id="firebase-config-panel" class="hidden bg-slate-950/95 border border-cyan-500/50 rounded-2xl p-4 mb-5">
+                <p id="fb-panel-desc" class="text-xs text-slate-300 mb-2.5 leading-relaxed">
+                    Wklej obiekt konfiguracyjny ze swojego projektu Firebase (JSON lub fragment z <code class="text-cyan-300">apiKey</code> i <code class="text-cyan-300">projectId</code>), aby włączyć wspólną tablicę rekordów i statystyki online.
+                </p>
+                <textarea id="firebase-config-input" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-cyan-100 font-mono focus:outline-none focus:border-cyan-400 mb-3"></textarea>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <button type="button" id="btn-fb-clear" data-action="clear-firebase" class="arcade-btn px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-500/50 text-rose-200 text-xs font-semibold">
+                        Wyczyść i wróć do trybu lokalnego
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="btn-fb-close" data-action="toggle-firebase-panel" class="arcade-btn px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">
+                            ZAMKNIJ
+                        </button>
+                        <button type="button" id="btn-fb-save" data-action="save-firebase" class="arcade-btn px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-arcade text-[9px] sm:text-[10px] font-bold">
+                            POŁĄCZ FIREBASE
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kafelki statystyk aktywności graczy -->
+            <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-3.5 sm:p-4 mb-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <span id="stats-section-title" class="font-arcade text-[9px] sm:text-[10px] text-cyan-300">
+                        📊 STATYSTYKI AKTYWNOŚCI GRACZY
+                    </span>
+                    <span id="stats-source-badge" class="font-arcade text-[8px] sm:text-[9px] px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300">
+                        💻 BIEŻĄCA SESJA LOKALNA
+                    </span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 sm:gap-3 text-center">
+                    <div class="bg-slate-900/90 border border-cyan-500/30 rounded-xl p-2.5 sm:p-3">
+                        <div id="stat-visits-label" class="text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider mb-1">Wejścia</div>
+                        <div id="stat-visits-val" class="font-arcade text-xs sm:text-base text-cyan-300">0</div>
+                    </div>
+                    <div class="bg-slate-900/90 border border-amber-500/30 rounded-xl p-2.5 sm:p-3">
+                        <div id="stat-starts-label" class="text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider mb-1">Rozpoczęte rundy</div>
+                        <div id="stat-starts-val" class="font-arcade text-xs sm:text-base text-amber-300">0</div>
+                    </div>
+                    <div class="bg-slate-900/90 border border-emerald-500/30 rounded-xl p-2.5 sm:p-3">
+                        <div id="stat-finishes-label" class="text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider mb-1">Ukończone gry</div>
+                        <div id="stat-finishes-val" class="font-arcade text-xs sm:text-base text-emerald-300">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabela TOP 10 -->
+            <div class="overflow-x-auto bg-slate-950/80 border border-slate-800 rounded-2xl mb-5">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-800 text-[10px] sm:text-xs uppercase text-slate-400">
+                            <th class="py-3 px-3">#</th>
+                            <th id="th-nick" class="py-3 px-3">NICK</th>
+                            <th id="th-points" class="py-3 px-3">PUNKTY</th>
+                            <th id="th-hits" class="py-3 px-3">TRAFIONE</th>
+                            <th id="th-rank" class="py-3 px-3">RANGA</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-tbody" class="divide-y divide-slate-800/70 text-xs sm:text-sm"></tbody>
+                </table>
+            </div>
+
+            <!-- Dolne przyciski tabeli -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <button type="button" id="btn-ask-reset" data-action="ask-reset-scores" class="arcade-btn px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-rose-500/40 text-rose-300 text-xs font-semibold">
+                        🗑️ Wyczyść lokalne wyniki
+                    </button>
+                    <div id="reset-confirm-box" class="hidden mt-2 flex items-center gap-2">
+                        <span id="reset-confirm-text" class="text-xs text-rose-200">Na pewno wyczyścić?</span>
+                        <button type="button" id="btn-reset-yes" data-action="confirm-reset-scores" class="px-2.5 py-1 rounded bg-rose-600 text-white text-xs font-bold">
+                            TAK
+                        </button>
+                        <button type="button" id="btn-reset-no" data-action="cancel-reset-scores" class="px-2.5 py-1 rounded bg-slate-700 text-white text-xs font-bold">
+                            NIE
+                        </button>
+                    </div>
+                </div>
+
+                <button type="button" data-action="start-game" class="arcade-btn py-3 px-5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-arcade text-[10px] sm:text-xs font-bold">
+                    <span id="btn-play-lb-text">ZAGRAJ TERAZ ▶</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             EKRAN 5: ZASADY I PUNKTACJA
+             ===================================================================== -->
+        <section id="screen-rules" class="hidden arcade-card rounded-3xl p-4 sm:p-7">
+            <h2 id="rules-title" class="neon-title font-arcade text-base sm:text-xl mb-4">
+                📖 ZASADY I PUNKTACJA
+            </h2>
+            <div id="rules-content" class="space-y-3 text-xs sm:text-sm text-slate-200 leading-relaxed mb-6"></div>
+            <button type="button" data-action="go-menu" class="arcade-btn py-3 px-5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-arcade text-[10px] sm:text-xs font-bold">
+                ◀ POWRÓT DO MENU
+            </button>
+        </section>
+
+    </main>
+
+    <!-- Stopka -->
+    <footer class="w-full max-w-4xl mx-auto px-4 py-3 text-center text-[11px] text-slate-400">
+        <span id="footer-note">RETRO GAMING QUIZ ARCADE • 100 PYTAŃ • PL / EN</span>
+    </footer>
+
+    <!-- Powiadomienie toast -->
+    <div id="retro-toast" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 z-50 px-4 py-2.5 rounded-xl bg-slate-900 border-2 border-cyan-400 text-cyan-200 text-xs sm:text-sm font-semibold shadow-2xl max-w-[90vw] text-center"></div>
+
+    <!-- Moduł Firebase SDK (Firestore + Auth) -->
+    <script type="module">
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            addDoc,
+            setDoc,
+            increment,
+            onSnapshot,
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        window._retroFirebaseSDK = {
+            initializeApp,
+            getApps,
+            deleteApp,
+            getAuth,
+            signInAnonymously,
+            signInWithCustomToken,
+            getFirestore,
+            collection,
+            doc,
+            addDoc,
+            setDoc,
+            increment,
+            onSnapshot,
+            serverTimestamp
+        };
+        window.dispatchEvent(new Event("retro-firebase-sdk-ready"));
+    </script>
+
+    <!-- Główny skrypt aplikacji -->
+    <script>
+        // =========================================================================
+        // STAŁA KONFIGURACJA FIREBASE (WKLEJ TUTAJ SWOJE DANE Z KONSOLI FIREBASE)
+        // =========================================================================
+        // Wypełnij poniższe pola wartościami ze swojego projektu Firebase, jeśli chcesz
+        // na stałe połączyć quiz ze wspólną tabelą HIGH SCORES oraz licznikiem wejść.
+        // Pozostaw puste ciągi znaków "", aby korzystać z trybu lokalnego lub
+        // skonfigurować połączenie bezpośrednio w panelu "HIGH SCORES -> Konfiguracja Firebase".
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "",
+            authDomain: "",
+            projectId: "",
+            storageBucket: "",
+            messagingSenderId: "",
+            appId: ""
+        };
+
+        (function () {
+            "use strict";
+
+            // =====================================================================
+            // SŁOWNIK TŁUMACZEŃ INTERFEJSU (PL / EN)
+            // =====================================================================
+            const I18N = {
+                pl: {
+                    topLabel: "TOP RECORD",
+                    menuKicker: "★ 100 PYTAŃ • 8/16/32-BIT • KLASYKI PC & PL ★",
+                    menuSubtitle: "Sprawdź wiedzę o klasycznych grach z automatów, konsol i starych komputerów. Losowe pytania, koła ratunkowe i wspólna tabela rekordów!",
+                    challengeTitle: "⚔️ WYZWANIE ZNAJOMEGO AKTYWNE!",
+                    challengeDesc: function (nick, score) {
+                        return nick + " rzuca Ci wyzwanie! Wynik do pobicia: " + score + " pkt (ten sam zestaw pytań).";
+                    },
+                    labelRoundLen: "▶ DŁUGOŚĆ RUNDY",
+                    labelCategory: "▶ KATEGORIA / EPOKA",
+                    labelGameMode: "▶ TRYB ROZGRYWKI",
+                    catAll: "Wszystkie",
+                    catPegasus8bit: "Pegasus / 8-bit",
+                    catPc: "Klasyki PC",
+                    catPs1consoles: "PS1 i Konsole",
+                    catPolish: "Polskie Retro",
+                    modeStandard: "⚡ STANDARD — Pełna runda na punkty i serię",
+                    modeSurvival: "❤️❤️❤️ SURVIVAL — 3 życia, każdy błąd rani!",
+                    btnStart: "1 PLAYER START",
+                    btnScores: "HIGH SCORES",
+                    btnRules: "ZASADY / RULES",
+                    scoreLabel: "PUNKTY",
+                    triviaTitle: "CIEKAWOSTKA RETRO",
+                    btnNext: "NASTĘPNE PYTANIE ▶",
+                    btnFinish: "ZOBACZ WYNIK ▶",
+                    resultKicker: "RUNDA ZAKOŃCZONA",
+                    reasonCompleted: "Ukończono cały zestaw pytań tej rundy!",
+                    reasonSurvivalOut: "Utracono wszystkie 3 serca w trybie SURVIVAL!",
+                    resScore: "PUNKTY",
+                    resHits: "TRAFIONE",
+                    resStreak: "MAX SERIA",
+                    labelNick: "Wpisz swój nick do tabeli rekordów:",
+                    btnSaveScore: "ZAPISZ WYNIK",
+                    scoreSaved: "Wynik zapisany w tabeli rekordów!",
+                    btnPlayAgain: "🔄 ZAGRAJ PONOWNIE",
+                    btnChallengeFriend: "⚔️ WYZWIJ ZNAJOMEGO",
+                    btnCopyResult: "📋 KOPIUJ WYNIK",
+                    btnDownloadCard: "🖼️ POBIERZ KARTĘ PNG",
+                    btnSeeLeaderboard: "🏆 ZOBACZ TABELĘ HIGH SCORES",
+                    lbTitle: "🏆 HIGH SCORES",
+                    modeBadgeOnline: "TRYB ONLINE • FIREBASE",
+                    modeBadgeLocal: "TRYB LOKALNY • SESJA",
+                    btnFbConfig: "⚙️ Konfiguracja Firebase (Online)",
+                    fbPanelDesc: "Wklej obiekt konfiguracyjny ze swojego projektu Firebase (JSON lub fragment z apiKey i projectId), aby włączyć wspólną tablicę rekordów i statystyki online.",
+                    fbClear: "Wyczyść i wróć do trybu lokalnego",
+                    fbClose: "ZAMKNIJ",
+                    fbConnect: "POŁĄCZ FIREBASE",
+                    statsSectionTitle: "📊 STATYSTYKI AKTYWNOŚCI GRACZY",
+                    statsSourceOnline: "🌐 BAZA ONLINE (FIREBASE)",
+                    statsSourceLocal: "💻 BIEŻĄCA SESJA LOKALNA",
+                    statVisitsLabel: "Wejścia",
+                    statStartsLabel: "Rozpoczęte rundy",
+                    statFinishesLabel: "Ukończone gry",
+                    thNick: "NICK",
+                    thPoints: "PUNKTY",
+                    thHits: "TRAFIONE",
+                    thRank: "RANGA",
+                    btnAskReset: "🗑️ Wyczyść lokalne wyniki",
+                    resetConfirmText: "Na pewno wyczyścić lokalne wyniki?",
+                    resetYes: "TAK",
+                    resetNo: "NIE",
+                    btnPlayLb: "ZAGRAJ TERAZ ▶",
+                    rulesTitle: "📖 ZASADY I PUNKTACJA",
+                    btnBackMenu: "◀ POWRÓT DO MENU",
+                    footerNote: "RETRO GAMING QUIZ ARCADE • 100 PYTAŃ • PL / EN",
+                    toastCopiedResult: "Skopiowano podsumowanie wyniku do schowka!",
+                    toastCopiedChallenge: "Skopiowano link wyzwania znajomego!",
+                    toastCardDownloaded: "Pobrano kartę wyniku PNG!",
+                    toastPowerup5050: "✂️ Usunięto dwie błędne odpowiedzi!",
+                    toastPowerupTime: "⏳ Dodano +5 sekund na zegarze!",
+                    toastPowerupUsed: "To koło ratunkowe zostało już użyte w tej rundzie.",
+                    toastTimeout: "⏰ Czas minął!",
+                    toastEnterNick: "Wpisz nick, aby zapisać wynik.",
+                    toastFbConnected: "Połączono z Firebase Firestore!",
+                    toastFbInvalid: "Niepoprawna konfiguracja Firebase (wymagane apiKey i projectId).",
+                    toastFbLocalFallback: "Przełączono na tryb lokalny.",
+                    toastScoresCleared: "Lokalne wyniki zostały wyczyszczone.",
+                    emptyLeaderboard: "Brak zapisanych wyników. Zagraj rundę i wpisz swój nick!",
+                    ranks: [
+                        { min: 0.85, pl: "ARCADE GOD", en: "ARCADE GOD" },
+                        { min: 0.65, pl: "MISTRZ PIXELI", en: "PIXEL MASTER" },
+                        { min: 0.40, pl: "ŁOWCA CRT", en: "CRT HUNTER" },
+                        { min: 0, pl: "NOWY GRACZ", en: "NEW PLAYER" }
+                    ],
+                    rulesHtml: function () {
+                        return [
+                            "<p>• <strong>Baza 100 pytań:</strong> Przy każdej nowej rundzie losujemy unikalny zestaw pytań z wybranej kategorii oraz mieszamy kolejność odpowiedzi A/B/C/D.</p>",
+                            "<p>• <strong>Punktacja i seria:</strong> Za każdą szybką odpowiedź zdobywasz punkty bazowe, bonus za pozostały czas oraz mnożnik rosnącej serii trafień (<code>🔥</code>).</p>",
+                            "<p>• <strong>Tryb SURVIVAL:</strong> Masz 3 serca (<code>❤️❤️❤️</code>). Błędna odpowiedź lub koniec czasu odbiera jedno życie; utrata wszystkich 3 kończy rundę.</p>",
+                            "<p>• <strong>Power-upy Arcade:</strong> W trakcie rundy możesz raz użyć <strong>50/50</strong> (odrzuca 2 złe opcje) oraz raz <strong>+5s</strong> (dodaje 5 sekund do zegara).</p>",
+                            "<p>• <strong>Wyzwanie i karta PNG:</strong> Po zakończeniu gry możesz pobrać grafikę PNG ze swoim wynikiem oraz skopiować link z tym samym zestawem pytań dla znajomego.</p>"
+                        ].join("");
+                    }
+                },
+                en: {
+                    topLabel: "TOP RECORD",
+                    menuKicker: "★ 100 QUESTIONS • 8/16/32-BIT • PC & PL CLASSICS ★",
+                    menuSubtitle: "Test your knowledge of classic arcade machines, consoles, and home computers. Shuffled questions, power-ups, and shared leaderboards!",
+                    challengeTitle: "⚔️ FRIEND CHALLENGE ACTIVE!",
+                    challengeDesc: function (nick, score) {
+                        return nick + " challenges you! Score to beat: " + score + " pts (exact same question set).";
+                    },
+                    labelRoundLen: "▶ ROUND LENGTH",
+                    labelCategory: "▶ CATEGORY / ERA",
+                    labelGameMode: "▶ GAME MODE",
+                    catAll: "All Eras",
+                    catPegasus8bit: "Pegasus / 8-bit",
+                    catPc: "PC Classics",
+                    catPs1consoles: "PS1 & Consoles",
+                    catPolish: "Polish Retro",
+                    modeStandard: "⚡ STANDARD — Full round for points & streak",
+                    modeSurvival: "❤️❤️❤️ SURVIVAL — 3 lives, every mistake hurts!",
+                    btnStart: "1 PLAYER START",
+                    btnScores: "HIGH SCORES",
+                    btnRules: "ZASADY / RULES",
+                    scoreLabel: "SCORE",
+                    triviaTitle: "RETRO TRIVIA",
+                    btnNext: "NEXT QUESTION ▶",
+                    btnFinish: "SEE RESULT ▶",
+                    resultKicker: "ROUND COMPLETE",
+                    reasonCompleted: "You completed the full question set for this round!",
+                    reasonSurvivalOut: "Lost all 3 hearts in SURVIVAL mode!",
+                    resScore: "SCORE",
+                    resHits: "HITS",
+                    resStreak: "MAX STREAK",
+                    labelNick: "Enter your nickname for the leaderboard:",
+                    btnSaveScore: "SAVE SCORE",
+                    scoreSaved: "Score saved to the leaderboard!",
+                    btnPlayAgain: "🔄 PLAY AGAIN",
+                    btnChallengeFriend: "⚔️ CHALLENGE A FRIEND",
+                    btnCopyResult: "📋 COPY RESULT",
+                    btnDownloadCard: "🖼️ DOWNLOAD PNG CARD",
+                    btnSeeLeaderboard: "🏆 VIEW HIGH SCORES",
+                    lbTitle: "🏆 HIGH SCORES",
+                    modeBadgeOnline: "ONLINE MODE • FIREBASE",
+                    modeBadgeLocal: "LOCAL MODE • SESSION",
+                    btnFbConfig: "⚙️ Firebase Config (Online)",
+                    fbPanelDesc: "Paste your Firebase project config object (JSON or snippet with apiKey and projectId) to enable shared online high scores and stats.",
+                    fbClear: "Clear & return to local mode",
+                    fbClose: "CLOSE",
+                    fbConnect: "CONNECT FIREBASE",
+                    statsSectionTitle: "📊 PLAYER ACTIVITY STATS",
+                    statsSourceOnline: "🌐 ONLINE DATABASE (FIREBASE)",
+                    statsSourceLocal: "💻 CURRENT LOCAL SESSION",
+                    statVisitsLabel: "Visits",
+                    statStartsLabel: "Started Runs",
+                    statFinishesLabel: "Finished Games",
+                    thNick: "NICK",
+                    thPoints: "SCORE",
+                    thHits: "HITS",
+                    thRank: "RANK",
+                    btnAskReset: "🗑️ Clear local scores",
+                    resetConfirmText: "Clear local scores?",
+                    resetYes: "YES",
+                    resetNo: "NO",
+                    btnPlayLb: "PLAY NOW ▶",
+                    rulesTitle: "📖 RULES & SCORING",
+                    btnBackMenu: "◀ BACK TO MENU",
+                    footerNote: "RETRO GAMING QUIZ ARCADE • 100 QUESTIONS • PL / EN",
+                    toastCopiedResult: "Copied score summary to clipboard!",
+                    toastCopiedChallenge: "Copied friend challenge link!",
+                    toastCardDownloaded: "Downloaded PNG score card!",
+                    toastPowerup5050: "✂️ Removed two incorrect answers!",
+                    toastPowerupTime: "⏳ Added +5 seconds to the timer!",
+                    toastPowerupUsed: "This power-up has already been used this round.",
+                    toastTimeout: "⏰ Time is up!",
+                    toastEnterNick: "Please enter a nickname to save your score.",
+                    toastFbConnected: "Connected to Firebase Firestore!",
+                    toastFbInvalid: "Invalid Firebase config (apiKey and projectId required).",
+                    toastFbLocalFallback: "Switched to local mode.",
+                    toastScoresCleared: "Local scores have been cleared.",
+                    emptyLeaderboard: "No scores yet. Play a round and claim a spot!",
+                    ranks: [
+                        { min: 0.85, pl: "ARCADE GOD", en: "ARCADE GOD" },
+                        { min: 0.65, pl: "MISTRZ PIXELI", en: "PIXEL MASTER" },
+                        { min: 0.40, pl: "ŁOWCA CRT", en: "CRT HUNTER" },
+                        { min: 0, pl: "NOWY GRACZ", en: "NEW PLAYER" }
+                    ],
+                    rulesHtml: function () {
+                        return [
+                            "<p>• <strong>100-Question Pool:</strong> Each round draws a fresh set of unique questions from your chosen category and shuffles answers A/B/C/D.</p>",
+                            "<p>• <strong>Scoring &amp; Streak:</strong> Fast answers earn base points, a time bonus, and a multiplier from your active streak (<code>🔥</code>).</p>",
+                            "<p>• <strong>SURVIVAL Mode:</strong> You have 3 hearts (<code>❤️❤️❤️</code>). Wrong answers or timeouts cost 1 life; losing all 3 ends the run early.</p>",
+                            "<p>• <strong>Arcade Power-Ups:</strong> Once per round, use <strong>50/50</strong> to eliminate two wrong answers or <strong>+5s</strong> to add 5 seconds to the clock.</p>",
+                            "<p>• <strong>Challenge &amp; PNG Card:</strong> Download a shareable PNG score card or copy a challenge link that gives a friend the exact same questions.</p>"
+                        ].join("");
+                    }
+                }
+            };
+
+            // =====================================================================
+            // BAZA 100 PYTAŃ RETRO (KATEGORIE: pegasus8bit, pc, ps1consoles, polish)
+            // =====================================================================
+            const QUESTION_POOL = [
+                {
+                    id: 1, cat: "pegasus8bit",
+                    pl: { q: "W jakiej grze na NES/Pegasusa główny bohater rzuca młotami i skacze po beczkach rzucanych przez goryla?", a: ["Donkey Kong", "Mario Bros.", "Excitebike", "Ice Climber"], c: 0, trivia: "Donkey Kong z 1981 roku przedstawił światu Jumpmana, który wkrótce otrzymał imię Mario." },
+                    en: { q: "In which NES game does the hero jump over barrels thrown by an ape?", a: ["Donkey Kong", "Mario Bros.", "Excitebike", "Ice Climber"], c: 0, trivia: "1981's Donkey Kong introduced Jumpman, soon renamed Mario." }
+                },
+                {
+                    id: 2, cat: "pegasus8bit",
+                    pl: { q: "Jak nazywa się niebieski robot z serii gier Capcomu na NES-a, który przejmuje moce pokonanych bossów?", a: ["Mega Man", "Contra Force", "Rygar", "Shinobi"], c: 0, trivia: "W Japonii seria znana jest jako Rockman, co nawiązuje do muzyki rockowej i rocka." },
+                    en: { q: "What is the name of Capcom's blue NES hero who copies weapons from defeated bosses?", a: ["Mega Man", "Contra Force", "Rygar", "Shinobi"], c: 0, trivia: "Known as Rockman in Japan, paired with sister Roll." }
+                },
+                {
+                    id: 3, cat: "pegasus8bit",
+                    pl: { q: "Która gra na Pegasusa/NES-a słynęła z ekstremalnego poziomu trudności i kodów takich jak słynny kod Konami?", a: ["Contra", "Balloon Fight", "Golf", "Pinball"], c: 0, trivia: "Kod Konami (góra, góra, dół, dół, lewo, prawo, lewo, prawo, B, A) w Contrze dawał 30 żyć." },
+                    en: { q: "Which NES/Pegasus run-and-gun classic is famous for the 30-lives Konami Code?", a: ["Contra", "Balloon Fight", "Golf", "Pinball"], c: 0, trivia: "Up, Up, Down, Down, Left, Right, Left, Right, B, A became gaming's most famous cheat." }
+                },
+                {
+                    id: 4, cat: "pegasus8bit",
+                    pl: { q: "W jakiej grze na Pegasusa sterujesz czołgiem, broniąc bazy z orzełkiem przed falami wrogów?", a: ["Battle City", "Tank Battalion", "Road Fighter", "Adventure Island"], c: 0, trivia: "Battle City (1985) pozwalało budować własne mapy we wbudowanym edytorze." },
+                    en: { q: "In which Pegasus/NES game do you defend an eagle base from waves of enemy tanks?", a: ["Battle City", "Tank Battalion", "Road Fighter", "Adventure Island"], c: 0, trivia: "Battle City featured a built-in stage editor for two players." }
+                },
+                {
+                    id: 5, cat: "pegasus8bit",
+                    pl: { q: "Jak nazywa się bohater gry 'Adventure Island' na Pegasusa, który zbiera owoce, by nie stracić energii?", a: ["Master Higgins", "Bomberman", "Pitfall Harry", "Simon Belmont"], c: 0, trivia: "Master Higgins był inspirowany prawdziwym pracownikiem Hudson Soft, Toshiyukim Takahashim." },
+                    en: { q: "Who is the fruit-eating hero of Adventure Island on NES/Pegasus?", a: ["Master Higgins", "Bomberman", "Pitfall Harry", "Simon Belmont"], c: 0, trivia: "Master Higgins was modeled after Hudson Soft PR executive Toshiyuki Takahashi." }
+                },
+                {
+                    id: 6, cat: "pegasus8bit",
+                    pl: { q: "W jakiej kultowej grze z Pegasusa dwaj uczniowie szkoły średniej walczą na pięści i kopniaki w mieście?", a: ["River City Ransom", "Double Dragon", "Kung Fu", "Urban Champion"], c: 0, trivia: "W Japonii gra nosi tytuł Downtown Nekketsu Monogatari i łączy bijatykę z elementami RPG." },
+                    en: { q: "In which beat-'em-up do high school rivals Alex and Ryan buy food to boost stats?", a: ["River City Ransom", "Double Dragon", "Kung Fu", "Urban Champion"], c: 0, trivia: "Released in Japan as Downtown Nekketsu Monogatari, blending brawling with RPG stats." }
+                },
+                {
+                    id: 7, cat: "pegasus8bit",
+                    pl: { q: "Jak nazywa się wampirzy ród bohaterów serii 'Castlevania' na NES-a?", a: ["Belmont", "Alucard", "Dracula", "Harker"], c: 0, trivia: "Pierwsza Castlevania zadebiutowała w 1986 roku z muzyką skomponowaną przez Kinuyo Yamashitę." },
+                    en: { q: "What is the family name of the whip-wielding heroes in classic Castlevania?", a: ["Belmont", "Alucard", "Dracula", "Harker"], c: 0, trivia: "Simon Belmont debuted in 1986 with iconic chiptune music." }
+                },
+                {
+                    id: 8, cat: "pegasus8bit",
+                    pl: { q: "Która gra na Game Boya z 1989 roku stała się globalnym hitem dzięki dołączeniu jej do pudełka z konsolą?", a: ["Tetris", "Kirby's Dream Land", "Metroid II", "Wario Land"], c: 0, trivia: "Konwersja Aleksieja Pażytnowa na Game Boya miała kultowy utwór 'Korobeiniki' (Type A)." },
+                    en: { q: "Which 1989 Game Boy pack-in puzzle game became a worldwide phenomenon?", a: ["Tetris", "Kirby's Dream Land", "Metroid II", "Wario Land"], c: 0, trivia: "Alexey Pajitnov's Tetris paired with 'Korobeiniki' sold tens of millions on Game Boy." }
+                },
+                {
+                    id: 9, cat: "pegasus8bit",
+                    pl: { q: "Jak nazywa się różowa kulka z Game Boya, która potrafi połykać przeciwników i kopiować ich zdolności?", a: ["Kirby", "Goomba", "Puff", "Chuchu"], c: 0, trivia: "Twórca postaci, Masahiro Sakurai, nazwał ją na cześć prawnika Johna Kirby'ego." },
+                    en: { q: "Who is the pink Game Boy puffball who inhales foes and copies abilities?", a: ["Kirby", "Goomba", "Puff", "Chuchu"], c: 0, trivia: "Creator Masahiro Sakurai named Kirby after attorney John Kirby." }
+                },
+                {
+                    id: 10, cat: "pegasus8bit",
+                    pl: { q: "W jakiej grze na NES-a sterujesz małym chłopcem z kaskiem i młotkiem, który buduje drogi i rozbija bloki?", a: ["Wrecking Crew", "Lode Runner", "Clu Clu Land", "Popeye"], c: 0, trivia: "Wrecking Crew (1985) zadebiutowało niedługo po Super Mario Bros. z tymi samymi bohaterami." },
+                    en: { q: "In which 1985 NES game do Mario and Luigi swing hammers to demolish structures?", a: ["Wrecking Crew", "Lode Runner", "Clu Clu Land", "Popeye"], c: 0, trivia: "Wrecking Crew featured Mario and Luigi demolishing buildings instead of jumping." }
+                },
+                {
+                    id: 11, cat: "pegasus8bit",
+                    pl: { q: "Jak nazywa się żółty bohater gry na NES-a, który podkłada bomby, by wysadzać ściany i otwierać przejścia?", a: ["Bomberman", "Dig Dug", "Spelunker", "Mappy"], c: 0, trivia: "W grze Bomberman na NES-a trafienie konkretnego bonusu zmieniało bohatera w człowieka." },
+                    en: { q: "Which NES character plants bombs to blast through soft blocks and find the exit?", a: ["Bomberman", "Dig Dug", "Spelunker", "Mappy"], c: 0, trivia: "In NES Bomberman, collecting the special item turned the character human." }
+                },
+                {
+                    id: 12, cat: "pegasus8bit",
+                    pl: { q: "Która gra wyścigowa z widokiem z góry na NES-a/Pegasusa wymagała omijania plam oleju i innych aut?", a: ["Road Fighter", "Spy Hunter", "R.C. Pro-Am", "Mach Rider"], c: 0, trivia: "Road Fighter Konami (1984) był jednym z pierwszych wyścigów zręcznościowych na 8-bitach." },
+                    en: { q: "Which top-down Konami racing game had you dodge oil slicks and rival cars?", a: ["Road Fighter", "Spy Hunter", "R.C. Pro-Am", "Mach Rider"], c: 0, trivia: "Konami's Road Fighter (1984) tested quick reflexes at high speeds." }
+                },
+                {
+                    id: 13, cat: "pegasus8bit",
+                    pl: { q: "W jakiej grze na NES-a łowca nagród Samus Aran eksploruje obce planety w kombinezonie wspomaganym?", a: ["Metroid", "Galaga", "Xevious", "StarTropics"], c: 0, trivia: "Po ukończeniu Metroida w krótkim czasie okazywało się, że Samus Aran jest kobietą." },
+                    en: { q: "In which 1986 NES classic does bounty hunter Samus Aran explore alien worlds?", a: ["Metroid", "Galaga", "Xevious", "StarTropics"], c: 0, trivia: "Beating Metroid quickly revealed that Samus Aran was female." }
+                },
+                {
+                    id: 14, cat: "pegasus8bit",
+                    pl: { q: "Jak nazywa się zielony bohater serii 'The Legend of Zelda' na NES-a?", a: ["Link", "Zelda", "Ganon", "Tingle"], c: 0, trivia: "Złoty kartridż pierwszej Zeldy na NES-a należał do najbardziej rozpoznawalnych nośników epoki." },
+                    en: { q: "Who is the green-capped sword-wielding hero of The Legend of Zelda on NES?", a: ["Link", "Zelda", "Ganon", "Tingle"], c: 0, trivia: "The original NES Zelda launched in a memorable gold cartridge." }
+                },
+                {
+                    id: 15, cat: "pegasus8bit",
+                    pl: { q: "Która strzelanka kosmiczna z 1981 roku na automaty i konsole 8-bit rozwinęła ideę Space Invaders?", a: ["Galaga", "Pong", "Asteroids", "Defender"], c: 0, trivia: "W Galadze promień obcych mógł porwać twój statek, a jego odbicie dawało podwójny ogień." },
+                    en: { q: "Which 1981 space shooter let an alien tractor beam capture—and later return—your ship?", a: ["Galaga", "Pong", "Asteroids", "Defender"], c: 0, trivia: "Rescuing your captured fighter in Galaga unlocked Dual Fighter firepower." }
+                },
+                {
+                    id: 16, cat: "pegasus8bit",
+                    pl: { q: "Jak nazywa się gra zręcznościowa na automaty i NES-a, w której kopiesz tunele pod ziemią i pompujesz potwory?", a: ["Dig Dug", "BurgerTime", "Q*bert", "Centipede"], c: 0, trivia: "Pompowanie wrogów pompką w Dig Dug kończyło się ich efektownym pęknięciem." },
+                    en: { q: "In which arcade/NES game do you dig tunnels and inflate monsters with a pump?", a: ["Dig Dug", "BurgerTime", "Q*bert", "Centipede"], c: 0, trivia: "Over-inflating Pookas and Fygars popped them for big points." }
+                },
+                {
+                    id: 17, cat: "pegasus8bit",
+                    pl: { q: "W jakiej grze na NES-a kucharz Peter Pepper buduje hamburgery, uciekając przed parówkami i jajkami?", a: ["BurgerTime", "Pac-Mania", "Joust", "Moon Patrol"], c: 0, trivia: "Peter Pepper mógł ogłuszać wrogów szczyptą pieprzu." },
+                    en: { q: "In which game does chef Peter Pepper assemble burgers while dodging hot dogs and eggs?", a: ["BurgerTime", "Pac-Mania", "Joust", "Moon Patrol"], c: 0, trivia: "Peter Pepper used limited pepper shakes to stun chasing food enemies." }
+                },
+                {
+                    id: 18, cat: "pegasus8bit",
+                    pl: { q: "Jak nazywa się kostka skacząca po piramidzie w grze arcade z 1982 roku, która przeklina symbolami?", a: ["Q*bert", "Frogger", "Zaxxon", "Tempest"], c: 0, trivia: "Q*bert używał izometrycznego widoku i syntezatora mowy do charakterystycznych dźwięków." },
+                    en: { q: "Which 1982 isometric arcade hopper changes cube colors and speaks in gibberish?", a: ["Q*bert", "Frogger", "Zaxxon", "Tempest"], c: 0, trivia: "Q*bert was famous for its tilted isometric grid and speech chip." }
+                },
+                {
+                    id: 19, cat: "pegasus8bit",
+                    pl: { q: "W jakiej klasycznej grze z 1981 roku przeprowadzasz żabę przez ruchliwą autostradę i rzekę pełną kłód?", a: ["Frogger", "Berzerk", "Robotron", "Pole Position"], c: 0, trivia: "Frogger powstał w Konami i szybko doczekał się niezliczonych portów domowych." },
+                    en: { q: "In which 1981 arcade hit do you guide a frog across busy roads and rivers?", a: ["Frogger", "Berzerk", "Robotron", "Pole Position"], c: 0, trivia: "Frogger became an instant arcade classic with simple, tense timing." }
+                },
+                {
+                    id: 20, cat: "pegasus8bit",
+                    pl: { q: "Która gra zręcznościowa z 1980 roku zapoczątkowała złotą erę automatów z żółtym pożeraczem kropek?", a: ["Pac-Man", "Space Invaders", "Missile Command", "Tempest"], c: 0, trivia: "Pac-Man został zaprojektowany przez Toru Iwatani z myślą o szerszym gronie odbiorców." },
+                    en: { q: "Which 1980 Namco maze arcade game introduced four ghost personalities?", a: ["Pac-Man", "Space Invaders", "Missile Command", "Tempest"], c: 0, trivia: "Toru Iwatani designed Pac-Man to appeal beyond traditional shooter arcades." }
+                },
+                {
+                    id: 21, cat: "pegasus8bit",
+                    pl: { q: "Jak nazywa się słynny kosmita z gry Taito z 1978 roku, którego przyspieszający marsz budował napięcie?", a: ["Space Invaders", "Lunar Lander", "Combat", "Breakout"], c: 0, trivia: "Cztery nuty Space Invaders przyspieszały wraz z liczbą pozostałych na ekranie najeźdźców." },
+                    en: { q: "Which 1978 Taito shooter's four-note bassline speeds up as fewer aliens remain?", a: ["Space Invaders", "Lunar Lander", "Combat", "Breakout"], c: 0, trivia: "Space Invaders' accelerating heartbeat soundtrack created natural tension." }
+                },
+                {
+                    id: 22, cat: "pegasus8bit",
+                    pl: { q: "W jakiej grze na Atari 2600 sterujesz odkrywcą skaczącym nad krokodylami i ruchomymi piaskami w dżungli?", a: ["Pitfall!", "River Raid", "Kaboom!", "Yars' Revenge"], c: 0, trivia: "Pitfall! (1982) autorstwa Davida Crane'a był jedną z najbardziej zaawansowanych gier na Atari 2600." },
+                    en: { q: "In which 1982 Atari 2600 classic does Pitfall Harry swing on vines over crocodiles?", a: ["Pitfall!", "River Raid", "Kaboom!", "Yars' Revenge"], c: 0, trivia: "David Crane's Pitfall! pushed Atari 2600 graphics and level design to new heights." }
+                },
+                {
+                    id: 23, cat: "pegasus8bit",
+                    pl: { q: "Jak nazywa się strzelanka lotnicza Carol Shaw na Atari 2600, w której lecisz nad rzeką i wysadzasz mosty?", a: ["River Raid", "Chopper Command", "Demon Attack", "Solaris"], c: 0, trivia: "River Raid z 1982 roku to jeden z najsłynniejszych tytułów zaprojektowanych przez kobietę w erze retro." },
+                    en: { q: "Which 1982 Carol Shaw vertical shooter has you fly over rivers and bomb bridges?", a: ["River Raid", "Chopper Command", "Demon Attack", "Solaris"], c: 0, trivia: "River Raid is a landmark title created by pioneer designer Carol Shaw." }
+                },
+                {
+                    id: 24, cat: "pegasus8bit",
+                    pl: { q: "Która gra zręcznościowa z 1976 roku pozwoliła graczom rozbijać mur cegieł piłką i odbijaczką?", a: ["Breakout", "Asteroids", "Battlezone", "Phoenix"], c: 0, trivia: "Przy tworzeniu Breakouta dla Atari współpracowali Steve Wozniak i Steve Jobs." },
+                    en: { q: "Which 1976 Atari brick-breaker had Steve Wozniak and Steve Jobs involved in its creation?", a: ["Breakout", "Asteroids", "Battlezone", "Phoenix"], c: 0, trivia: "Breakout inspired a whole genre of paddle-and-ball arcade games." }
+                },
+                {
+                    id: 25, cat: "pegasus8bit",
+                    pl: { q: "W jakiej wektorowej grze z 1979 roku strzelasz do rozpadających się na mniejsze fragmenty skał w kosmosie?", a: ["Asteroids", "Star Castle", "Omega Race", "Red Baron"], c: 0, trivia: "Asteroids wykorzystywało ostrą wektorową grafikę na monitorach CRT Atari." },
+                    en: { q: "In which 1979 Atari vector shooter do large space rocks split into smaller chunks?", a: ["Asteroids", "Star Castle", "Omega Race", "Red Baron"], c: 0, trivia: "Asteroids used crisp vector lines and momentum-based ship physics." }
+                },
+
+                {
+                    id: 26, cat: "pc",
+                    pl: { q: "Jak nazywa się kultowa gra z 1993 roku, która spopularyzowała strzelanki FPS i tryb deathmatch na PC?", a: ["DOOM", "Quake", "Wolfenstein 3D", "Heretic"], c: 0, trivia: "DOOM (id Software) uruchamiano z czasem nawet na nietypowych urządzeniach, takich jak oscyloskopy czy bankomaty." },
+                    en: { q: "Which 1993 id Software shooter popularized PC deathmatch and shareware distribution?", a: ["DOOM", "Quake", "Wolfenstein 3D", "Heretic"], c: 0, trivia: "DOOM's shareware release and mod-friendly WAD files fueled a huge PC community." }
+                },
+                {
+                    id: 27, cat: "pc",
+                    pl: { q: "W jakiej strategii czasu rzeczywistego z 1998 roku ścierają się Terranie, Zergowie i Protossi?", a: ["StarCraft", "Command & Conquer", "Age of Empires", "Dune II"], c: 0, trivia: "StarCraft od Blizzard Entertainment stał się fundamentem współczesnego e-sportu." },
+                    en: { q: "Which 1998 Blizzard RTS features Terrans, Zerg, and Protoss?", a: ["StarCraft", "Command & Conquer", "Age of Empires", "Dune II"], c: 0, trivia: "StarCraft helped define competitive RTS esports, especially in South Korea." }
+                },
+                {
+                    id: 28, cat: "pc",
+                    pl: { q: "Jak nazywa się gra przygodowa LucasArts z 1990 roku, w której Guybrush Threepwood chce zostać piratem?", a: ["The Secret of Monkey Island", "Day of the Tentacle", "Full Throttle", "Grim Fandango"], c: 0, trivia: "Słynne pojedynki na zniewagi na miecze w Monkey Island należą do najbardziej pomysłowych zagadek." },
+                    en: { q: "In which 1990 LucasArts adventure does Guybrush Threepwood want to be a pirate?", a: ["The Secret of Monkey Island", "Day of the Tentacle", "Full Throttle", "Grim Fandango"], c: 0, trivia: "Insult sword fighting made Monkey Island's puzzles unforgettable." }
+                },
+                {
+                    id: 29, cat: "pc",
+                    pl: { q: "Która gra strategiczna z 1997 roku pozwoliła prowadzić cywilizacje od epoki kamienia po epokę żelaza?", a: ["Age of Empires", "Civilization II", "Settlers II", "Populous"], c: 0, trivia: "Pierwsze Age of Empires stworzyło Ensemble Studios pod kierunkiem Bruce'a Shelleya." },
+                    en: { q: "Which 1997 Ensemble Studios RTS guides historical civilizations across ages?", a: ["Age of Empires", "Civilization II", "Settlers II", "Populous"], c: 0, trivia: "Age of Empires blended historical eras with classic base-building RTS mechanics." }
+                },
+                {
+                    id: 30, cat: "pc",
+                    pl: { q: "Jak nazywa się mroczna gra RPG z 1996 roku osadzona w Tristram, słynąca z losowych podziemi i klikania?", a: ["Diablo", "Baldur's Gate", "Fallout", "Ultima VII"], c: 0, trivia: "Diablo pierwotnie projektowano jako grę turową, ale zespół zdecydował się na akcję w czasie rzeczywistym." },
+                    en: { q: "Which 1996 action-RPG set in Tristram popularized click-heavy dungeon crawling?", a: ["Diablo", "Baldur's Gate", "Fallout", "Ultima VII"], c: 0, trivia: "Diablo shifted mid-development from turn-based to real-time action." }
+                },
+                {
+                    id: 31, cat: "pc",
+                    pl: { q: "W jakiej grze logicznej z 1991 roku prowadzisz zielonowłose ludki w stronę wyjścia, przydzielając im zawody?", a: ["Lemmings", "Lost Vikings", "Gobliiins", "Pushover"], c: 0, trivia: "Lemmingi stworzyło DMA Design (późniejsze Rockstar North), a kursor celownika był wielki i charakterystyczny." },
+                    en: { q: "In which 1991 puzzle classic do you assign jobs to green-haired marchers to save them?", a: ["Lemmings", "Lost Vikings", "Gobliiins", "Pushover"], c: 0, trivia: "Created by DMA Design, Lemmings turned crowd control into a clever puzzle game." }
+                },
+                {
+                    id: 32, cat: "pc",
+                    pl: { q: "Jak nazywa się gra z 1998 roku Valve, w której fizyk Gordon Freeman przeżywa awarię w ośrodku Black Mesa?", a: ["Half-Life", "System Shock", "Deus Ex", "Unreal"], c: 0, trivia: "Half-Life opowiedziało całą historię bez tradycyjnych przerywników filmowych odrywających gracza od akcji." },
+                    en: { q: "In which 1998 Valve shooter does Gordon Freeman survive a cascade at Black Mesa?", a: ["Half-Life", "System Shock", "Deus Ex", "Unreal"], c: 0, trivia: "Half-Life told its story seamlessly in-engine without cutting away to cinematics." }
+                },
+                {
+                    id: 33, cat: "pc",
+                    pl: { q: "W jakiej postapokaliptycznej grze RPG z 1997 roku wędrujesz po pustkowiach z licznikiem Geigera i psem Dogmeat?", a: ["Fallout", "Wasteland", "Arcanum", "Planescape: Torment"], c: 0, trivia: "Fallout łączył retrofuturyzm lat 50. z systemem SPECIAL i mrocznym humorem." },
+                    en: { q: "Which 1997 post-apocalyptic RPG features Vaults, Pip-Boy, and the SPECIAL system?", a: ["Fallout", "Wasteland", "Arcanum", "Planescape: Torment"], c: 0, trivia: "Fallout paired 1950s atomic-age retro aesthetics with dark wasteland humor." }
+                },
+                {
+                    id: 34, cat: "pc",
+                    pl: { q: "Jak nazywa się gra z 1992 roku, w której wcielasz się w agenta BJ Blazkowicza uciekającego z zamku Wolfenstein?", a: ["Wolfenstein 3D", "Blake Stone", "Rise of the Triad", "Hexen"], c: 0, trivia: "Wolfenstein 3D położył podwaliny pod nowoczesne strzelanki z perspektywy pierwszej osoby." },
+                    en: { q: "Which 1992 shooter stars B.J. Blazkowicz escaping a Nazi fortress?", a: ["Wolfenstein 3D", "Blake Stone", "Rise of the Triad", "Hexen"], c: 0, trivia: "Wolfenstein 3D helped establish fast-paced first-person shooters on PC." }
+                },
+                {
+                    id: 35, cat: "pc",
+                    pl: { q: "Która gra z 1999 roku pozwoliła wcielić się w bóstwo zarządzające krainą i wielkim zwierzęciem (np. krową lub małpą)?", a: ["Black & White", "Dungeon Keeper", "Theme Hospital", "SimCity 2000"], c: 0, trivia: "Peter Molyneux zaprojektował Black & White wokół sztucznej inteligencji istoty uczącej się zachowań gracza." },
+                    en: { q: "In which 1999 god game do you raise a giant creature while shaping a civilization?", a: ["Black & White", "Dungeon Keeper", "Theme Hospital", "SimCity 2000"], c: 0, trivia: "Your creature in Black & White learned from how you rewarded or punished it." }
+                },
+                {
+                    id: 36, cat: "pc",
+                    pl: { q: "Jak nazywa się symulator budowy miasta z 1989 roku stworzony przez Willa Wrighta?", a: ["SimCity", "Transport Tycoon", "RollerCoaster Tycoon", "Pharaoh"], c: 0, trivia: "SimCity nie miało tradycyjnego końca gry — celem było planowanie i utrzymanie rozwijającego się miasta." },
+                    en: { q: "Which 1989 Will Wright city-builder has no 'game over' screen in traditional sense?", a: ["SimCity", "Transport Tycoon", "RollerCoaster Tycoon", "Pharaoh"], c: 0, trivia: "SimCity proved open-ended simulation games could thrive on home computers." }
+                },
+                {
+                    id: 37, cat: "pc",
+                    pl: { q: "W jakiej turowej strategii fantasy z 1995 roku dowodzisz bohaterami i armiami w krainie Enroth?", a: ["Heroes of Might and Magic", "Warlords II", "Master of Orion", "X-COM"], c: 0, trivia: "Seria Heroes of Might and Magic zdobyła w Polsce ogromną popularność dzięki trybowi gorącego krzesła." },
+                    en: { q: "In which 1995 turn-based strategy series do you lead heroes and armies across fantasy maps?", a: ["Heroes of Might and Magic", "Warlords II", "Master of Orion", "X-COM"], c: 0, trivia: "Heroes of Might and Magic became famous for its tactical battles and hot-seat play." }
+                },
+                {
+                    id: 38, cat: "pc",
+                    pl: { q: "Jak nazywa się gra ekonomiczna Chrisa Sawyera z 1999 roku, w której budujesz kolejki górskie i dbasz o gości?", a: ["RollerCoaster Tycoon", "OpenTTD", "Locomotion", "Zoo Tycoon"], c: 0, trivia: "Chris Sawyer napisał większość pierwszego RollerCoaster Tycoon w języku asemblera x86." },
+                    en: { q: "Which 1999 Chris Sawyer park builder was written largely in x86 assembly?", a: ["RollerCoaster Tycoon", "OpenTTD", "Locomotion", "Zoo Tycoon"], c: 0, trivia: "RollerCoaster Tycoon ran smoothly on thousands of PCs thanks to assembly optimization." }
+                },
+                {
+                    id: 39, cat: "pc",
+                    pl: { q: "W jakiej grze z 1994 roku dowodzisz organizacją X-COM broniącą Ziemię przed inwazją obcych?", a: ["UFO: Enemy Unknown", "Jagged Alliance", "Syndicate", "Master of Magic"], c: 0, trivia: "Na świecie gra znana jest jako X-COM: UFO Defense i słynęła z bezlitosnego taktycznego realizmu." },
+                    en: { q: "In which 1994 tactical strategy game do you command X-COM against alien invasions?", a: ["X-COM: UFO Defense", "Jagged Alliance", "Syndicate", "Master of Magic"], c: 0, trivia: "Known in Europe as UFO: Enemy Unknown, it set a high bar for squad tactics." }
+                },
+                {
+                    id: 40, cat: "pc",
+                    pl: { q: "Jak nazywa się kultowa gra skradankowa z 1998 roku, w której wcielasz się w złodzieja Garretta w mieście w stylu steampunk/gotyk?", a: ["Thief: The Dark Project", "Hitman: Codename 47", "Splinter Cell", "Commandos"], c: 0, trivia: "Thief wprowadził wskaźnik widoczności w cieniu oraz reagowanie na dźwięk kroków po różnych nawierzchniach." },
+                    en: { q: "In which 1998 stealth game does master thief Garrett rely on shadows and sound?", a: ["Thief: The Dark Project", "Hitman: Codename 47", "Splinter Cell", "Commandos"], c: 0, trivia: "Thief made light levels and floor materials core stealth mechanics." }
+                },
+                {
+                    id: 41, cat: "pc",
+                    pl: { q: "W jakiej taktycznej grze z II wojny światowej z 1998 roku kierujesz małym oddziałem komandosów?", a: ["Commandos: Behind Enemy Lines", "Close Combat", "Sudden Strike", "Worms"], c: 0, trivia: "Każdy członek oddziału w Commandos posiadał unikalne umiejętności, np. Zielony Beret czy Saper." },
+                    en: { q: "In which 1998 WWII tactics game do you guide specialists like the Green Beret behind enemy lines?", a: ["Commandos: Behind Enemy Lines", "Close Combat", "Sudden Strike", "Worms"], c: 0, trivia: "Commandos rewarded stealth, timing, and combining specialist skills." }
+                },
+                {
+                    id: 42, cat: "pc",
+                    pl: { q: "Jak nazywa się szalona gra turowa z 1995 roku, w której walczą ze sobą uzbrojone robaki?", a: ["Worms", "Scorched Earth", "Tank Wars", "Hogs of War"], c: 0, trivia: "Worms wymyślił Andy Davidson, a wybuchowe owce i święte granaty ręczne stały się wizytówką serii." },
+                    en: { q: "In which 1995 artillery game do rival teams of worms battle with sheep and holy hand grenades?", a: ["Worms", "Scorched Earth", "Tank Wars", "Hogs of War"], c: 0, trivia: "Andy Davidson created Worms, famous for destructible terrain and comedic weapons." }
+                },
+                {
+                    id: 43, cat: "pc",
+                    pl: { q: "W jakiej grze logicznej z 1989 roku układasz spadające klocki w linii, zanim dotkną sufitu?", a: ["Tetris", "Columns", "Dr. Mario", "Puyo Puyo"], c: 0, trivia: "Tetris powstał w ZSRR i zyskał błyskawiczną popularność na komputerach IBM PC oraz Game Boyu." },
+                    en: { q: "Which iconic block-stacking puzzle game originated in the mid-1980s Soviet Union?", a: ["Tetris", "Columns", "Dr. Mario", "Puyo Puyo"], c: 0, trivia: "Created by Alexey Pajitnov, Tetris became a universal puzzle benchmark." }
+                },
+                {
+                    id: 44, cat: "pc",
+                    pl: { q: "Jak nazywa się strzelanka z 1996 roku id Software, która wprowadziła pełne 3D i kultowy Rocket Jump?", a: ["Quake", "Duke Nukem 3D", "Shadow Warrior", "Blood"], c: 0, trivia: "Quake posiadało ścieżkę dźwiękową skomponowaną przez Trenta Reznora z Nine Inch Nails." },
+                    en: { q: "Which 1996 id Software shooter featured a true 3D engine and Nine Inch Nails audio?", a: ["Quake", "Duke Nukem 3D", "Shadow Warrior", "Blood"], c: 0, trivia: "Trent Reznor composed Quake's dark ambient soundtrack and sound effects." }
+                },
+                {
+                    id: 45, cat: "pc",
+                    pl: { q: "W jakiej grze wyścigowej z 1994 roku ścigałeś się z futurystycznymi bolidami lub na kultowych trasach PC?", a: ["Need for Speed", "Carmageddon", "Screamer", "Lotus Turbo Challenge"], c: 0, trivia: "Pierwsze The Need for Speed powstało we współpracy z magazynem Road & Track." },
+                    en: { q: "Which racing series debuted in 1994 with realistic car data and high-speed highways?", a: ["Need for Speed", "Carmageddon", "Screamer", "Lotus Turbo Challenge"], c: 0, trivia: "The original Road & Track Presents: The Need for Speed debuted on 3DO and PC." }
+                },
+                {
+                    id: 46, cat: "pc",
+                    pl: { q: "Jak nazywa się gra z 1997 roku, w której ścigasz się samochodami i rozbijasz przeciwników na punkty i czas?", a: ["Carmageddon", "Destruction Derby", "Rollcage", "Re-Volt"], c: 0, trivia: "Carmageddon inspirowało się filmem Death Race 2000 i wywołało głośne dyskusje w latach 90." },
+                    en: { q: "Which 1997 vehicular combat racing game drew inspiration from Death Race 2000?", a: ["Carmageddon", "Destruction Derby", "Rollcage", "Re-Volt"], c: 0, trivia: "Carmageddon let players win by finishing laps, wrecking rivals, or earning bonus time." }
+                },
+                {
+                    id: 47, cat: "pc",
+                    pl: { q: "Która gra przygodowa z 1993 roku przeniosła graczy na tajemniczą wyspę pełną książek i mechanizmów?", a: ["Myst", "Riven", "Syberia", "Broken Sword"], c: 0, trivia: "Myst przez lata utrzymywał tytuł jednej z najlepiej sprzedających się gier PC." },
+                    en: { q: "Which 1993 point-and-click adventure stranded players on an atmospheric puzzle island?", a: ["Myst", "Riven", "Syberia", "Broken Sword"], c: 0, trivia: "Cyan's Myst helped drive early CD-ROM adoption on home computers." }
+                },
+                {
+                    id: 48, cat: "pc",
+                    pl: { q: "W jakiej grze z 1990 roku prowadzisz księcia przez lochy, mając zaledwie 60 minut na uratowanie księżniczki?", a: ["Prince of Persia", "Another World", "Flashback", "Rick Dangerous"], c: 0, trivia: "Jordan Mechner zastosował rotoskopię, nagrywając ruchy swojego brata na wideo." },
+                    en: { q: "In which 1990 cinematic platformer do you escape dungeons within a 60-minute limit?", a: ["Prince of Persia", "Another World", "Flashback", "Rick Dangerous"], c: 0, trivia: "Jordan Mechner used rotoscoping to animate realistic swordplay and jumps." }
+                },
+                {
+                    id: 49, cat: "pc",
+                    pl: { q: "Jak nazywa się gra z 1991 roku Érica Chahiego, w której naukowiec trafia na obcą planetę po awarii akceleratora?", a: ["Another World", "Heart of Darkness", "Beneath a Steel Sky", "Alone in the Dark"], c: 0, trivia: "Another World (znane też jako Out of This World) słynęło z wektorowych przerywników filmowych." },
+                    en: { q: "In which 1991 Éric Chahi game is a physicist warped to a strange alien world?", a: ["Another World", "Heart of Darkness", "Beneath a Steel Sky", "Alone in the Dark"], c: 0, trivia: "Known as Out of This World in North America, it used distinctive polygon cutscenes." }
+                },
+                {
+                    id: 50, cat: "pc",
+                    pl: { q: "W jakiej grze strategicznej z 1995 roku walczą zieloni Orkowie i niebiescy Ludzie z Azeroth?", a: ["Warcraft II", "SpellForce", "Myth", "Total Annihilation"], c: 0, trivia: "Warcraft II: Tides of Darkness wprowadził bitwy morskie, mgłę wojny i słynne odzywki jednostek." },
+                    en: { q: "Which 1995 Blizzard RTS pitted Orcs against Humans with naval battles and fog of war?", a: ["Warcraft II", "SpellForce", "Myth", "Total Annihilation"], c: 0, trivia: "Warcraft II added naval warfare, oil rigs, and memorable unit voice lines." }
+                },
+
+                {
+                    id: 51, cat: "ps1consoles",
+                    pl: { q: "Jak nazywa się pomarańczowy lis/jamraj — nieoficjalna maskotka pierwszego PlayStation?", a: ["Crash Bandicoot", "Spyro", "Jak", "Ratchet"], c: 0, trivia: "Crash Bandicoot powstał w studiu Naughty Dog i wykorzystywał sprytne techniki streamowania poziomów." },
+                    en: { q: "Who is the spinning bandicoot hero created by Naughty Dog for the original PlayStation?", a: ["Crash Bandicoot", "Spyro", "Jak", "Ratchet"], c: 0, trivia: "Naughty Dog built clever level-streaming tricks to push PS1 memory limits." }
+                },
+                {
+                    id: 52, cat: "ps1consoles",
+                    pl: { q: "Która gra na PlayStation z 1998 roku zapoczątkowała słynny cykl survival horrorów z zombi i willą?", a: ["Resident Evil", "Silent Hill", "Parasite Eve", "Dino Crisis"], c: 0, trivia: "Resident Evil stworzył Shinji Mikami, a w Europie i USA tytuł pochodził od wirusa/rezydencji." },
+                    en: { q: "Which 1996/1998 survival horror classic put players inside a puzzle-filled mansion?", a: ["Resident Evil", "Silent Hill", "Parasite Eve", "Dino Crisis"], c: 0, trivia: "Known as Biohazard in Japan, it helped define survival horror." }
+                },
+                {
+                    id: 53, cat: "ps1consoles",
+                    pl: { q: "Jak nazywa się fioletowy smok z gry Insomniac Games na PS1, który zionie ogniem i szarżuje na rogi?", a: ["Spyro the Dragon", "Yoshi", "Charizard", "Ignitus"], c: 0, trivia: "Spyro (1998) wykorzystywał dynamiczny poziom detali (LOD) do płynnego lotu po otwartych lokacjach." },
+                    en: { q: "Who is the purple dragon hero in Insomniac's 1998 PS1 platformer?", a: ["Spyro the Dragon", "Yoshi", "Charizard", "Ignitus"], c: 0, trivia: "Spyro used dynamic level-of-detail scaling to maintain smooth flight." }
+                },
+                {
+                    id: 54, cat: "ps1consoles",
+                    pl: { q: "W jakiej skradance na PS1 z 1998 roku agent Solid Snake infiltruje bazę Shadow Moses?", a: ["Metal Gear Solid", "Syphon Filter", "Tenchu", "Fear Effect"], c: 0, trivia: "Metal Gear Solid Hideo Kojimy słynęło z przełamywania czwartej ściany, np. w walce z Psycho Mantisem." },
+                    en: { q: "In which 1998 PS1 stealth game does Solid Snake infiltrate Shadow Moses?", a: ["Metal Gear Solid", "Syphon Filter", "Tenchu", "Fear Effect"], c: 0, trivia: "Psycho Mantis famously read memory card saves and moved the controller." }
+                },
+                {
+                    id: 55, cat: "ps1consoles",
+                    pl: { q: "Jak nazywa się niebieski jeż — flagowa maskotka konsoli Sega Genesis / Mega Drive?", a: ["Sonic the Hedgehog", "Alex Kidd", "Ristar", "VectorMan"], c: 0, trivia: "Sonic powstał w Sonic Team jako szybka kontra dla wolniejszego tempa klasycznych platformówek." },
+                    en: { q: "Who is Sega's supersonic blue hedgehog mascot from the 16-bit era?", a: ["Sonic the Hedgehog", "Alex Kidd", "Ristar", "VectorMan"], c: 0, trivia: "Sonic debuted in 1991 to showcase Sega Genesis/Mega Drive speed." }
+                },
+                {
+                    id: 56, cat: "ps1consoles",
+                    pl: { q: "W jakiej grze RPG z 1997 roku na PS1 poznajesz Clouda Strife'a i ekologiczną organizację AVALANCHE?", a: ["Final Fantasy VII", "Final Fantasy VIII", "Chrono Trigger", "Xenogears"], c: 0, trivia: "Final Fantasy VII przeniosło serię Square do pełnego 3D i trafiło na trzy płyty CD." },
+                    en: { q: "In which 1997 PS1 RPG does Cloud Strife join eco-group AVALANCHE in Midgar?", a: ["Final Fantasy VII", "Final Fantasy VIII", "Chrono Trigger", "Xenogears"], c: 0, trivia: "Final Fantasy VII marked the series' leap to 3D and multi-disc CD releases." }
+                },
+                {
+                    id: 57, cat: "ps1consoles",
+                    pl: { q: "Jak nazywa się gra wyścigowa na PS1 Kazunoriego Yamauchiego, znana z realistycznego prowadzenia aut?", a: ["Gran Turismo", "Ridge Racer", "WipEout", "Colin McRae Rally"], c: 0, trivia: "Gran Turismo z 1997 roku było tworzone przez około pięć lat i sprzedało się w ponad 10 milionach egzemplarzy." },
+                    en: { q: "Which 1997 PS1 racing series earned fame as 'The Real Driving Simulator'?", a: ["Gran Turismo", "Ridge Racer", "WipEout", "Colin McRae Rally"], c: 0, trivia: "Kazunori Yamauchi and Polyphony Digital spent five years crafting Gran Turismo." }
+                },
+                {
+                    id: 58, cat: "ps1consoles",
+                    pl: { q: "W jakiej grze na Nintendo 64 z 1996 roku Mario po raz pierwszy wkracza w pełny trójwymiarowy zamek?", a: ["Super Mario 64", "Mario Kart 64", "Paper Mario", "Yoshi's Story"], c: 0, trivia: "Super Mario 64 pokazało, jak sterować postacią w 3D za pomocą gałki analogowej." },
+                    en: { q: "In which 1996 N64 launch title does Mario explore Peach's Castle in full 3D?", a: ["Super Mario 64", "Mario Kart 64", "Paper Mario", "Yoshi's Story"], c: 0, trivia: "Super Mario 64 set early standards for analog stick movement and 3D cameras." }
+                },
+                {
+                    id: 59, cat: "ps1consoles",
+                    pl: { q: "Która gra na SNES-a z 1991 roku przedstawiła Linkowi świat pełen równoległego Mrocznego Świata?", a: ["A Link to the Past", "Secret of Mana", "Chrono Trigger", "EarthBound"], c: 0, trivia: "The Legend of Zelda: A Link to the Past (SNES) wprowadziła słynny Miecz Mocy (Master Sword)." },
+                    en: { q: "Which 1991 SNES Zelda classic introduced the Master Sword and Dark World?", a: ["A Link to the Past", "Secret of Mana", "Chrono Trigger", "EarthBound"], c: 0, trivia: "A Link to the Past refined top-down action-adventure design on SNES." }
+                },
+                {
+                    id: 60, cat: "ps1consoles",
+                    pl: { q: "Jak nazywa się futurystyczna gra wyścigowa na PS1 z antygrawitacyjnymi statkami i muzyką elektroniki?", a: ["WipEout", "F-Zero", "Rollcage", "Extreme-G"], c: 0, trivia: "WipEout (Psygnosis, 1995) słynęło z oprawy graficznej projektowanej przez The Designers Republic." },
+                    en: { q: "Which 1995 anti-gravity PS1 racer featured electronic music and The Designers Republic art?", a: ["WipEout", "F-Zero", "Rollcage", "Extreme-G"], c: 0, trivia: "WipEout became a defining visual and musical showcase of mid-'90s consoles." }
+                },
+                {
+                    id: 61, cat: "ps1consoles",
+                    pl: { q: "W jakiej grze na PS1 z 1999 roku wcielasz się w kowboja/łowcę w mrocznym miasteczku pełnym mgły i potworów?", a: ["Silent Hill", "Alone in the Dark", "Clock Tower", "Kuon"], c: 0, trivia: "Mgła w Silent Hill nie tylko budowała klimat, ale też maskowała limit rysowania dalszego horyzontu na PS1." },
+                    en: { q: "In which 1999 PS1 psychological horror game does Harry Mason search a foggy town?", a: ["Silent Hill", "Alone in the Dark", "Clock Tower", "Kuon"], c: 0, trivia: "Silent Hill's thick fog created eerie atmosphere while hiding PS1 draw-distance limits." }
+                },
+                {
+                    id: 62, cat: "ps1consoles",
+                    pl: { q: "Jak nazywa się kultowa platformówka na SNES-a z 1994 roku z gorylem Donkey Kongiem i Diddym?", a: ["Donkey Kong Country", "Kirby Super Star", "Star Fox", "Contra III"], c: 0, trivia: "Rare wykorzystało wstępnie renderowane modele 3D (ACM), co na SNES-ie wyglądało rewolucyjnie." },
+                    en: { q: "Which 1994 SNES platformer by Rare used pre-rendered 3D models for Donkey and Diddy?", a: ["Donkey Kong Country", "Kirby Super Star", "Star Fox", "Contra III"], c: 0, trivia: "Donkey Kong Country's pre-rendered visuals amazed players on 16-bit hardware." }
+                },
+                {
+                    id: 63, cat: "ps1consoles",
+                    pl: { q: "W jakiej bijatyce z lat 90. po raz pierwszy pojawiła się słynna postać Ryu i cios Hadouken?", a: ["Street Fighter II", "Mortal Kombat", "Tekken", "Virtua Fighter"], c: 0, trivia: "Street Fighter II (1991) rozpalił salony gier i rywalizację twarzą w twarz na konsolach." },
+                    en: { q: "Which 1991 arcade fighting game cemented Ryu, Ken, and special-move combos?", a: ["Street Fighter II", "Mortal Kombat", "Tekken", "Virtua Fighter"], c: 0, trivia: "Street Fighter II sparked a massive arcade fighting game boom in the early '90s." }
+                },
+                {
+                    id: 64, cat: "ps1consoles",
+                    pl: { q: "Jak nazywa się bijatyka z 1992 roku, w której występują Scorpion, Sub-Zero i Raiden?", a: ["Mortal Kombat", "Killer Instinct", "Soulcalibur", "Darkstalkers"], c: 0, trivia: "Mortal Kombat wyróżniało się zdigitalizowanymi aktorami i słynnymi wykończeniami Fatality." },
+                    en: { q: "Which 1992 fighting game introduced Scorpion, Sub-Zero, and digitized fighters?", a: ["Mortal Kombat", "Killer Instinct", "Soulcalibur", "Darkstalkers"], c: 0, trivia: "Ed Boon and John Tobias created Mortal Kombat with digitized actors and Fatalities." }
+                },
+                {
+                    id: 65, cat: "ps1consoles",
+                    pl: { q: "W jakiej grze na Nintendo 64 z 1997 roku wzorowanej na filmie z Bondem grasz jako agent 007?", a: ["GoldenEye 007", "Perfect Dark", "Jet Force Gemini", "Banjo-Kazooie"], c: 0, trivia: "GoldenEye 007 od Rare pokazało, że strzelanki FPP mogą świetnie działać także na konsolach." },
+                    en: { q: "Which 1997 Rare shooter on N64 became a beloved four-player split-screen classic?", a: ["GoldenEye 007", "Perfect Dark", "Jet Force Gemini", "Banjo-Kazooie"], c: 0, trivia: "GoldenEye 007's couch multiplayer turned living rooms into arenas." }
+                },
+                {
+                    id: 66, cat: "ps1consoles",
+                    pl: { q: "Jak nazywa się gra na PS1 z 1997 roku, w której wcielasz się w wampirzego syna Draculi — Alucarda?", a: ["Symphony of the Night", "BloodRayne", "Legacy of Kain", "Vampire Hunter D"], c: 0, trivia: "Castlevania: Symphony of the Night połączyła eksplorację zamku z rozwojem postaci w stylu RPG." },
+                    en: { q: "In which acclaimed 1997 Castlevania game do you play as Dracula's son Alucard?", a: ["Symphony of the Night", "BloodRayne", "Legacy of Kain", "Vampire Hunter D"], c: 0, trivia: "Symphony of the Night helped shape the 'Metroidvania' exploration style." }
+                },
+                {
+                    id: 67, cat: "ps1consoles",
+                    pl: { q: "W jakiej grze wyścigowej na SNES-a z 1992 roku ścigają się postacie ze świata Mario rzucając skorupami i bananami?", a: ["Super Mario Kart", "Diddy Kong Racing", "Top Gear", "OutRun"], c: 0, trivia: "Super Mario Kart zapoczątkowało cały podgatunek zręcznościowych wyścigów z przedmiotami." },
+                    en: { q: "Which 1992 SNES game launched the item-based kart racing subgenre?", a: ["Super Mario Kart", "Diddy Kong Racing", "Top Gear", "OutRun"], c: 0, trivia: "Super Mario Kart introduced shells, bananas, and multiplayer battle mode." }
+                },
+                {
+                    id: 68, cat: "ps1consoles",
+                    pl: { q: "Jak nazywa się gra na Amigę i konsole z czerwonym Ferrari Testarossa i widokiem zza kierownicy?", a: ["OutRun", "Lotus Esprit Turbo Challenge", "Test Drive", "Chase H.Q."], c: 0, trivia: "W OutRun z 1986 roku mogłeś wybrać jedną z trzech kultowych melodii przed startem." },
+                    en: { q: "Which 1986 Sega driving classic features a red sports car and selectable radio tracks?", a: ["OutRun", "Lotus Esprit Turbo Challenge", "Test Drive", "Chase H.Q."], c: 0, trivia: "OutRun's 'Magical Sound Shower' became one of arcade history's best driving tunes." }
+                },
+                {
+                    id: 69, cat: "ps1consoles",
+                    pl: { q: "W jakiej grze na Amigę i inne platformy sterujesz rycerzem w bieliźnie, gdy zbroja pęknie od ciosu?", a: ["Ghosts 'n Goblins", "Wonder Boy", "Strider", "Bionic Commando"], c: 0, trivia: "Arthur w Ghosts 'n Goblins tracił zbroję po jednym trafieniu, zostając w samych bokserkach w kropki." },
+                    en: { q: "In which arcade classic does Sir Arthur lose his armor down to polka-dot boxers after one hit?", a: ["Ghosts 'n Goblins", "Wonder Boy", "Strider", "Bionic Commando"], c: 0, trivia: "Sir Arthur's boxer-shorts sprite is one of Capcom's most recognizable sights." }
+                },
+                {
+                    id: 70, cat: "ps1consoles",
+                    pl: { q: "Jak nazywa się gra na Nintendo 64 z 1998 roku, w której młody Link podróżuje w czasie między dzieciństwem a dorosłością?", a: ["Ocarina of Time", "Majora's Mask", "Wind Waker", "Twilight Princess"], c: 0, trivia: "The Legend of Zelda: Ocarina of Time wprowadziła słynne namierzanie celu z-targeting / L-targeting." },
+                    en: { q: "In which 1998 N64 Zelda game does Link travel between childhood and adulthood using a flute/ocarina?", a: ["Ocarina of Time", "Majora's Mask", "Wind Waker", "Twilight Princess"], c: 0, trivia: "Ocarina of Time pioneered lock-on combat targeting in 3D action games." }
+                },
+                {
+                    id: 71, cat: "ps1consoles",
+                    pl: { q: "W jakiej grze RPG na SNES-a z 1995 roku bohaterowie podróżują w czasie, by powstrzymać Lavosa?", a: ["Chrono Trigger", "EarthBound", "Final Fantasy VI", "Dragon Quest V"], c: 0, trivia: "Nad Chrono Trigger pracowali m.in. Hironobu Sakaguchi, Yuji Horii i Akira Toriyama." },
+                    en: { q: "In which 1995 SNES time-travel RPG did Akira Toriyama design the characters?", a: ["Chrono Trigger", "EarthBound", "Final Fantasy VI", "Dragon Quest V"], c: 0, trivia: "Chrono Trigger featured multiple endings and party combo tech attacks." }
+                },
+                {
+                    id: 72, cat: "ps1consoles",
+                    pl: { q: "Która gra na PS1 z 1999 roku pozwoliła wcielić się w złodzieja szopów pracujących dla klanu?", a: ["Sly Cooper", " Ape Escape", "Croc", "Gex"], c: 0, trivia: "Sly Cooper zadebiutował na PS2, natomiast na PS1 popularność zdobyły m.in. Ape Escape i Croc." },
+                    en: { q: "Which 1999 PS1 game required dual analog sticks to catch monkeys with gadgets?", a: ["Ape Escape", "Sly Cooper", "Croc", "Gex"], c: 0, trivia: "Ape Escape was the first major game to require DualShock analog sticks." }
+                },
+                {
+                    id: 73, cat: "ps1consoles",
+                    pl: { q: "W jakiej grze wyścigowej na PS1 i automaty driftujesz zakręty w pełnym ślizgu pod hasłem 'Ridge Racer'?", a: ["Ridge Racer", "Daytona USA", "Sega Rally", "V-Rally"], c: 0, trivia: "Pierwsze Ridge Racer uruchamiało się na PS1 i wczytywało całe do pamięci RAM, dzięki czemu można było wyjąć płytę i włożyć płytę z muzyką." },
+                    en: { q: "In which arcade-to-PS1 drift racer could you swap in an audio CD after loading?", a: ["Ridge Racer", "Daytona USA", "Sega Rally", "V-Rally"], c: 0, trivia: "Original PS1 Ridge Racer loaded into RAM, allowing a fun music-CD trick." }
+                },
+                {
+                    id: 74, cat: "ps1consoles",
+                    pl: { q: "Jak nazywa się gra na Sega Genesis / Mega Drive, w której złoty pierścień i szmaragdy Chaosu dają nadludzką moc?", a: ["Sonic the Hedgehog", "Streets of Rage", "Golden Axe", "Altered Beast"], c: 0, trivia: "W Sonic 2 z 1992 roku pojawił się lis Tails oraz przemiana w Super Sonica." },
+                    en: { q: "In which Sega classic do Chaos Emeralds power up the hero into a golden form?", a: ["Sonic the Hedgehog", "Streets of Rage", "Golden Axe", "Altered Beast"], c: 0, trivia: "Super Sonic debuted in Sonic the Hedgehog 2 (1992)." }
+                },
+                {
+                    id: 75, cat: "ps1consoles",
+                    pl: { q: "W jakiej chodzonej bijatyce na Sega Mega Drive walczysz na ulicach miasta z Axlem i Blaze?", a: ["Streets of Rage", "Final Fight", "Comix Zone", "Shinobi III"], c: 0, trivia: "Ścieżkę dźwiękową do Streets of Rage stworzył Yuzo Koshiro, czerpiąc z muzyki klubowej lat 90." },
+                    en: { q: "In which Sega Genesis beat-'em-up do Axel and Blaze fight street gangs to Yuzo Koshiro beats?", a: ["Streets of Rage", "Final Fight", "Comix Zone", "Shinobi III"], c: 0, trivia: "Yuzo Koshiro's FM-synth soundtrack gave Streets of Rage unmistakable energy." }
+                },
+
+                {
+                    id: 76, cat: "polish",
+                    pl: { q: "Jak nazywa się kultowa polska gra logiczno-zręcznościowa z 1989 roku, w której robótki zbierają śrubki i omijają magazyny?", a: ["Robbo", "Fred", "Miecze Valdgira", "Tajemnica Statuetki"], c: 0, trivia: "Robbo stworzył Janusz Pelc (LK Avalon) — gra doczekała się wersji na Atari, C64, Amigę i PC." },
+                    en: { q: "What is the famous 1989 Polish puzzle-action game where a robot collects screws and parts?", a: ["Robbo", "Fred", "Miecze Valdgira", "Tajemnica Statuetki"], c: 0, trivia: "Created by Janusz Pelc, Robbo became a classic across Polish home computers." }
+                },
+                {
+                    id: 77, cat: "polish",
+                    pl: { q: "W jakiej brutalnej polskiej bijatyce z 1994 roku na Amigę i CD32 walczą dwaj twardziele w zniszczonym mieście?", a: ["Franko: The Crazy Revenge", "Doman", "Skaut Kwatermaster", "Bumerang"], c: 0, trivia: "Franko stworzyło studio World Software — słynęło z komiksowego stylu, bezkompromisowej akcji i polskiej ścieżki dźwiękowej." },
+                    en: { q: "Which 1994 Polish Amiga beat-'em-up stars two tough street brawlers seeking revenge?", a: ["Franko: The Crazy Revenge", "Doman", "Skaut Kwatermaster", "Bumerang"], c: 0, trivia: "Developed by World Software, Franko became an Amiga cult legend in Poland." }
+                },
+                {
+                    id: 78, cat: "polish",
+                    pl: { q: "Jak nazywa się kultowa polska gra przygodowa z 1994 roku o młodym bohaterze, który chce zostać tajnym agentem?", a: ["Teenagent", "Kajko i Kokosz", "A.D. 2044", "Sfinx"], c: 0, trivia: "Teenagent wydało studio Metropolis Software — gra słynęła z humoru i dialogów pełnych żartów." },
+                    en: { q: "What is the 1994 Polish point-and-click adventure about a teen hoping to become a secret agent?", a: ["Teenagent", "Kajko i Kokosz", "A.D. 2044", "Sfinx"], c: 0, trivia: "Created by Metropolis Software, Teenagent is beloved for its witty humor." }
+                },
+                {
+                    id: 79, cat: "polish",
+                    pl: { q: "Która polska gra strategiczna z 1996 roku pozwoliła dowodzić słowiańskim plemieniem w walce z wrogami?", a: ["Polanie", " Książę i Tchórz", "Cytadela", "Gorky 17"], c: 0, trivia: "Polanie stworzyło studio Genetic Wars — była jedną z najpopularniejszych polskich strategii lat 90." },
+                    en: { q: "Which 1996 Polish real-time strategy game lets you lead a Slavic tribe?", a: ["Polanie", "Książę i Tchórz", "Cytadela", "Gorky 17"], c: 0, trivia: "Developed by Genetic Wars, Polanie became a staple of '90s Polish PC gaming." }
+                },
+                {
+                    id: 80, cat: "polish",
+                    pl: { q: "Jak nazywa się polska strzelanka FPP z 1993 roku na Amigę, uznawana za jedną z pierwszych gier tego typu w kraju?", a: ["Cytadela", "Mortyr", "Painkiller", "NecroVisioN"], c: 0, trivia: "Cytadelę stworzył zespół Virtual Design — pokazała możliwości Amigi w dynamicznej akcji FPP." },
+                    en: { q: "What is the 1993 Polish Amiga first-person shooter created by Virtual Design?", a: ["Cytadela", "Mortyr", "Painkiller", "NecroVisioN"], c: 0, trivia: "Cytadela is remembered as a milestone Polish Amiga FPS." }
+                },
+                {
+                    id: 81, cat: "polish",
+                    pl: { q: "W jakiej polskiej grze z 1999 roku oddział żołnierzy bada tajemnicze wydarzenia w opuszczonym mieście w Europie Wschodniej?", a: ["Gorky 17", "Earth 2140", "Two Worlds", "Call of Juarez"], c: 0, trivia: "Gorky 17 stworzyło studio Metropolis — łączyło taktyczną walkę turową z mrocznym klimatem." },
+                    en: { q: "In which 1999 Polish tactical RPG does a squad investigate mutants in a mysterious town?", a: ["Gorky 17", "Earth 2140", "Two Worlds", "Call of Juarez"], c: 0, trivia: "Metropolis Software's Gorky 17 blended squad tactics with creepy atmosphere." }
+                },
+                {
+                    id: 82, cat: "polish",
+                    pl: { q: "Jak nazywa się słynna polska strategia RTS z 1997 roku o konflikcie UCS i ED po zniszczeniu Ziemi?", a: ["Earth 2140", "The Settlers", "Total War", "Empire Earth"], c: 0, trivia: "Earth 2140 stworzyło studio TopWare / Reality Pump — zyskało uznanie także za granicą." },
+                    en: { q: "Which 1997 Polish sci-fi RTS pits UCS against ED on a devastated future Earth?", a: ["Earth 2140", "The Settlers", "Total War", "Empire Earth"], c: 0, trivia: "Earth 2140 earned international notice for Polish strategy game development." }
+                },
+                {
+                    id: 83, cat: "polish",
+                    pl: { q: "Która polska gra akcji z 2004 roku słynęła z kołkowego pistoletu i wielkich hord przeciwników?", a: ["Painkiller", "Bulletstorm", "Superhot", "Shadow Warrior"], c: 0, trivia: "Painkiller stworzyło studio People Can Fly — kołkownica przygważdżała wrogów do ścian." },
+                    en: { q: "Which 2004 Polish shooter by People Can Fly is famous for its stakegun and arena crowds?", a: ["Painkiller", "Bulletstorm", "Superhot", "Shadow Warrior"], c: 0, trivia: "People Can Fly's Painkiller became famous for fast arenas and pinning foes with stakes." }
+                },
+                {
+                    id: 84, cat: "polish",
+                    pl: { q: "Jak nazywa się polska przygodówka z 1997 roku o przygodach sympatycznego liska w baśniowej krainie?", a: ["Książę i Tchórz", "Reksio", "Bolek i Lolek", "Zyzia"], c: 0, trivia: "Książę i Tchórz stworzyło studio Metropolis — zachwycało ręcznie rysowaną grafiką i humorem." },
+                    en: { q: "What is the 1997 Polish fantasy adventure starring a clever fox named Galador?", a: ["Książę i Tchórz", "Reksio", "Bolek i Lolek", "Zyzia"], c: 0, trivia: "Książę i Tchórz stood out with hand-drawn art and lively Polish voice acting." }
+                },
+                {
+                    id: 85, cat: "polish",
+                    pl: { q: "W jakiej polskiej platformówce z 1992 roku na Amigę sterujesz cyborgiem w futurystycznym świecie?", a: ["Electro Body", "Misja Fuega", "Doman", "Kajko"], c: 0, trivia: "Electro Body stworzył Bartłomiej Dramczyk — było jedną z najbardziej cenionych polskich produkcji na Amigę." },
+                    en: { q: "Which 1992 Polish Amiga action-platformer stars a cyborg fighting through sci-fi stages?", a: ["Electro Body", "Misja Fuega", "Doman", "Kajko"], c: 0, trivia: "Created by Bartłomiej Dramczyk, Electro Body is a classic Polish Amiga title." }
+                },
+                {
+                    id: 86, cat: "polish",
+                    pl: { q: "Jak nazywa się polska gra przygodowo-logiczna z 1993 roku oparta na komiksach o słowiańskich wojach?", a: ["Kajko i Kokosz", "Thorgal", "Funky Koval", "Tytus"], c: 0, trivia: "Przygodowa gra Kajko i Kokosz nawiązywała do komiksów Janusza Christy i Mirmiłowa." },
+                    en: { q: "Which 1993 Polish adventure game is based on Janusz Christa's classic Slavic comic strip?", a: ["Kajko i Kokosz", "Thorgal", "Funky Koval", "Tytus"], c: 0, trivia: "Based on the beloved comic by Janusz Christa, it brought Mirmiłowo to computers." }
+                },
+                {
+                    id: 87, cat: "polish",
+                    pl: { q: "W jakiej polskiej grze z lat 90. na PC/Amigę wcielasz się w harcerza wykonującego zadania w terenie?", a: ["Skaut Kwatermaster", "Tajemnica Statuetki", "Wacki", "Hopkins FBI"], c: 0, trivia: "Skaut Kwatermaster łączył elementy zręcznościowe, logiczne i harcerski klimat." },
+                    en: { q: "In which Polish retro game do you play as a scout completing outdoor tasks and puzzles?", a: ["Skaut Kwatermaster", "Tajemnica Statuetki", "Wacki", "Hopkins FBI"], c: 0, trivia: "Skaut Kwatermaster combined mini-games and puzzles with a scout theme." }
+                },
+                {
+                    id: 88, cat: "polish",
+                    pl: { q: "Jak nazywa się polska gra przygodowa z 1993 roku, w której rozwiązujesz zagadki w rezydencji i okolicach?", a: ["Tajemnica Statuetki", "Teenagent", "A.D. 2044", "Robbo"], c: 0, trivia: "Tajemnica Statuetki wydana przez Metropolis uchodzi za jedną z pierwszych polskich przygodówek na PC." },
+                    en: { q: "What is the 1993 Polish detective/mystery adventure published by Metropolis?", a: ["Tajemnica Statuetki", "Teenagent", "A.D. 2044", "Robbo"], c: 0, trivia: "Tajemnica Statuetki is one of the earliest Polish PC adventure games." }
+                },
+                {
+                    id: 89, cat: "polish",
+                    pl: { q: "W jakiej polskiej grze przygodowej z 1996 roku akcja toczy się w postapokaliptycznej przyszłości?", a: ["A.D. 2044", "Franko", "Polanie", "Cytadela"], c: 0, trivia: "A.D. 2044 przygotowało studio Leryx Longsoft, stawiając na mroczny klimat przyszłości." },
+                    en: { q: "Which 1996 Polish adventure game is set in a grim post-apocalyptic future?", a: ["A.D. 2044", "Franko", "Polanie", "Cytadela"], c: 0, trivia: "A.D. 2044 was developed by Leryx Longsoft with a dark sci-fi tone." }
+                },
+                {
+                    id: 90, cat: "polish",
+                    pl: { q: "Jak nazywa się polska gra akcji z 1999 roku z wampirem/łowcą i mrocznym klimatem?", a: ["BloodRayne", "Mortyr", "Infernal", "Call of Juarez"], c: 0, trivia: "Mortyr (Mirage) był jedną z głośniejszych polskich strzelanek przełomu wieków." },
+                    en: { q: "Which 1999 Polish shooter by Mirage followed a soldier fighting through time?", a: ["Mortyr", "BloodRayne", "Infernal", "Call of Juarez"], c: 0, trivia: "Mortyr was one of Poland's notable late-'90s 3D action games." }
+                },
+                {
+                    id: 91, cat: "polish",
+                    pl: { q: "W jakiej polskiej grze wyścigowej z 2000 roku ścigasz się pojazdami po nietypowych trasach?", a: ["Maluch Racer", "Polanie", "Robbo", "Gorky 17"], c: 0, trivia: "Maluch Racer stał się w Polsce memicznym i sympatycznym symbolem jazdy kultowym Fiatem 126p." },
+                    en: { q: "Which Polish racing game became famous for driving the iconic Fiat 126p ('Maluch')?", a: ["Maluch Racer", "Polanie", "Robbo", "Gorky 17"], c: 0, trivia: "Maluch Racer turned Poland's iconic small car into a memorable racing novelty." }
+                },
+                {
+                    id: 92, cat: "polish",
+                    pl: { q: "Jak nazywa się polska gra logiczno-zręcznościowa na Amigę i C64, w której zbierasz klejnoty i unikasz pułapek?", a: ["Misja Fuega", "Robbo", "Franko", "Electro Body"], c: 0, trivia: "Misja Fuega (Mirage) zdobyła sympatię graczy na komputerach 8- i 16-bitowych." },
+                    en: { q: "Which Polish platform-puzzle game appeared on 8-bit and 16-bit home computers?", a: ["Misja Fuega", "Robbo", "Franko", "Electro Body"], c: 0, trivia: "Misja Fuega reached players across classic home computer platforms." }
+                },
+                {
+                    id: 93, cat: "polish",
+                    pl: { q: "W jakiej grze z 2007 roku stworzonej przez polskie studio CD Projekt Red debiutuje Geralt z Rivii?", a: ["Wiedźmin", "Cyberpunk 2077", "Gwent", "Thronebreaker"], c: 0, trivia: "Pierwszy Wiedźmin (2007) wykorzystywał zmodyfikowany silnik Aurora i opierał się na prozie Andrzeja Sapkowskiego." },
+                    en: { q: "In which 2007 RPG by CD Projekt Red does Geralt of Rivia make his video game debut?", a: ["The Witcher", "Cyberpunk 2077", "Gwent", "Thronebreaker"], c: 0, trivia: "The original 2007 RPG launched CD Projekt Red and adapted Andrzej Sapkowski's stories." }
+                },
+                {
+                    id: 94, cat: "polish",
+                    pl: { q: "Jak nazywa się polska gra taktyczna z 2006 roku osadzona na Dzikim Zachodzie?", a: ["Call of Juarez", "Mortyr", "Painkiller", "Two Worlds"], c: 0, trivia: "Call of Juarez stworzyło wrocławskie studio Techland." },
+                    en: { q: "Which 2006 Polish action-shooter by Techland was set in the Wild West?", a: ["Call of Juarez", "Mortyr", "Painkiller", "Two Worlds"], c: 0, trivia: "Developed by Techland, Call of Juarez brought a Western setting to 3D shooters." }
+                },
+                {
+                    id: 95, cat: "polish",
+                    pl: { q: "W jakiej polskiej grze z 2009 roku sterujesz małym bohaterem z rysunkowego świata w walce z koszmarami?", a: ["Wiedźmin", "Gorky 17", "Polanie", "Książę i Tchórz"], c: 0, trivia: "Polska scena gier niezależnych i retro rozwijała się dynamicznie na przełomie lat 90. i 2000." },
+                    en: { q: "Which classic Polish 1990s studio created Teenagent, Gorky 17, and Książę i Tchórz?", a: ["Metropolis Software", "People Can Fly", "Techland", "LK Avalon"], c: 0, trivia: "Metropolis Software was one of the most important Polish game studios of the 1990s." }
+                },
+                {
+                    id: 96, cat: "pc",
+                    pl: { q: "Jak nazywa się kultowa gra z 1993 roku, w której pilotujesz myśliwiec kosmiczny w uniwersum Star Wars?", a: ["X-Wing", "Wing Commander", "Descent", "Tie Fighter"], c: 0, trivia: "Star Wars: X-Wing (LucasArts) pozwalało na bieżąco zarządzać energią laserów, osłon i silników." },
+                    en: { q: "In which 1993 LucasArts space sim do you manage laser, shield, and engine power?", a: ["Star Wars: X-Wing", "Wing Commander", "Descent", "Tie Fighter"], c: 0, trivia: "Diverting power between shields, lasers, and engines was central to X-Wing dogfights." }
+                },
+                {
+                    id: 97, cat: "pc",
+                    pl: { q: "W jakiej grze z 1995 roku latasz statkiem we wnętrzach kopalni i baz w pełnym 360 stopniach?", a: ["Descent", "Terminal Velocity", "Forsaken", "Zone Raiders"], c: 0, trivia: "Parallax Software stworzyło Descent, w którym góra i dół korytarza zależały od orientacji statku." },
+                    en: { q: "In which 1995 six-degrees-of-freedom shooter do you fly inside dark mines and reactors?", a: ["Descent", "Terminal Velocity", "Forsaken", "Zone Raiders"], c: 0, trivia: "Descent's full 360-degree orientation made spatial awareness thrilling." }
+                },
+                {
+                    id: 98, cat: "pc",
+                    pl: { q: "Jak nazywa się gra z 1996 roku, w której budujesz podziemne lochy i przyciągasz potwory?", a: ["Dungeon Keeper", "Theme Park", "Populous: The Beginning", "Creatures"], c: 0, trivia: "Dungeon Keeper odwracał schemat fantasy — to ty byłeś złym strażnikiem podziemi." },
+                    en: { q: "In which 1997 Bullfrog game do you build underground dungeons and slap imps to work faster?", a: ["Dungeon Keeper", "Theme Park", "Populous: The Beginning", "Creatures"], c: 0, trivia: "Dungeon Keeper let you possess creatures directly or slap imps to boost work speed." }
+                },
+                {
+                    id: 99, cat: "pegasus8bit",
+                    pl: { q: "Która gra na NES-a / Game Boya pozwoliła wcielić się w hydraulika ratującego księżniczkę w Królestwie Grzybów?", a: ["Super Mario Bros.", "Mario Kart", "Mario Paint", "Luigi's Mansion"], c: 0, trivia: "Super Mario Bros. (1985) pomogło ożywić rynek gier wideo po krachu z 1983 roku." },
+                    en: { q: "Which 1985 platformer introduced World 1-1 and helped revive home console gaming?", a: ["Super Mario Bros.", "Mario Kart", "Mario Paint", "Luigi's Mansion"], c: 0, trivia: "World 1-1's pacing and level design remain famous among game designers." }
+                },
+                {
+                    id: 100, cat: "pc",
+                    pl: { q: "Jak nazywa się gra z 1996 roku, w której ścigasz się futurystycznymi poduszkowcami z prędkością ponaddźwiękową?", a: ["Wipeout 2097", "F-Zero X", "Pod", "Slipstream 5000"], c: 0, trivia: "Wipeout 2097 (znane też jako WipEout XL) słynęło z szybkiego tempa i świetnej ścieżki dźwiękowej." },
+                    en: { q: "Which 1996 futuristic anti-grav racer became famous for high-speed tracks and club music?", a: ["Wipeout 2097", "F-Zero X", "Pod", "Slipstream 5000"], c: 0, trivia: "Wipeout 2097 refined anti-gravity physics and featured iconic electronic tracks." }
+                }
+            ];
+
+            // =====================================================================
+            // POMOCNICZE FUNKCJE DOM I POWIADOMIEŃ
+            // =====================================================================
+            function $(id) {
+                return document.getElementById(id);
+            }
+
+            let toastTimeoutId = null;
+            function showToast(message) {
+                const toast = $("retro-toast");
+                if (!toast) return;
+                toast.textContent = message;
+                toast.classList.remove("opacity-0", "translate-y-4");
+                toast.classList.add("opacity-100", "translate-y-0");
+                if (toastTimeoutId) clearTimeout(toastTimeoutId);
+                toastTimeoutId = setTimeout(function () {
+                    toast.classList.remove("opacity-100", "translate-y-0");
+                    toast.classList.add("opacity-0", "translate-y-4");
+                }, 2600);
+            }
+
+            // =====================================================================
+            // 8-BIT EFEKTY DŹWIĘKOWE (WEB AUDIO API)
+            // =====================================================================
+            let audioCtx = null;
+            let soundEnabled = true;
+
+            function playRetroTone(kind) {
+                if (!soundEnabled) return;
+                try {
+                    const Ctx = window.AudioContext || window.webkitAudioContext;
+                    if (!Ctx) return;
+                    if (!audioCtx) audioCtx = new Ctx();
+                    if (audioCtx.state === "suspended") {
+                        audioCtx.resume().catch(function () {});
+                    }
+
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    if (kind === "click") {
+                        osc.type = "square";
+                        osc.frequency.setValueAtTime(520, now);
+                        gain.gain.setValueAtTime(0.06, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                        osc.start(now);
+                        osc.stop(now + 0.06);
+                    } else if (kind === "correct") {
+                        osc.type = "square";
+                        osc.frequency.setValueAtTime(587.33, now);
+                        osc.frequency.setValueAtTime(880, now + 0.08);
+                        gain.gain.setValueAtTime(0.08, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                        osc.start(now);
+                        osc.stop(now + 0.22);
+                    } else if (kind === "wrong") {
+                        osc.type = "sawtooth";
+                        osc.frequency.setValueAtTime(220, now);
+                        osc.frequency.linearRampToValueAtTime(110, now + 0.24);
+                        gain.gain.setValueAtTime(0.08, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                        osc.start(now);
+                        osc.stop(now + 0.25);
+                    } else if (kind === "start") {
+                        osc.type = "square";
+                        osc.frequency.setValueAtTime(440, now);
+                        osc.frequency.setValueAtTime(554.37, now + 0.07);
+                        osc.frequency.setValueAtTime(659.25, now + 0.14);
+                        gain.gain.setValueAtTime(0.07, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                        osc.start(now);
+                        osc.stop(now + 0.26);
+                    } else if (kind === "powerup") {
+                        osc.type = "triangle";
+                        osc.frequency.setValueAtTime(480, now);
+                        osc.frequency.exponentialRampToValueAtTime(960, now + 0.18);
+                        gain.gain.setValueAtTime(0.09, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                        osc.start(now);
+                        osc.stop(now + 0.2);
+                    }
+                } catch (e) {
+                    // Ignoruj ograniczenia audio przeglądarki
+                }
+            }
+
+            // =====================================================================
+            // DETERMINISTYCZNY PRNG (MULBERRY32) & TASOWANIE FISHER-YATES
+            // =====================================================================
+            function createSeededRng(seedStr) {
+                let h = 2166136261 >>> 0;
+                const s = String(seedStr || "retro-seed");
+                for (let i = 0; i < s.length; i++) {
+                    h ^= s.charCodeAt(i);
+                    h = Math.imul(h, 16777619);
+                }
+                let state = h >>> 0;
+                return function () {
+                    state = (state + 0x6D2B79F5) >>> 0;
+                    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+                    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+                };
+            }
+
+            function shuffleArray(arr, rng) {
+                const copy = arr.slice();
+                const rand = typeof rng === "function" ? rng : Math.random;
+                for (let i = copy.length - 1; i > 0; i--) {
+                    const j = Math.floor(rand() * (i + 1));
+                    const tmp = copy[i];
+                    copy[i] = copy[j];
+                    copy[j] = tmp;
+                }
+                return copy;
+            }
+
+            function generateRandomSeed() {
+                return Math.random().toString(36).slice(2, 8).toUpperCase();
+            }
+
+            // =====================================================================
+            // STAN APLIKACJI I PAMIĘĆ ZAPASOWA (BEZPIECZNA DLA SANDBOXA IFRAME)
+            // =====================================================================
+            window._retroMemoryFallback = window._retroMemoryFallback || {
+                scores: [],
+                fbConfig: ""
+            };
+
+            let currentLang = "pl";
+            let selectedRoundLen = 15;
+            let selectedCategory = "all";
+            let selectedGameMode = "standard"; // "standard" | "survival"
+
+            let activeRoundQuestions = [];
+            let currentQuestionIndex = 0;
+            let score = 0;
+            let hits = 0;
+            let streak = 0;
+            let maxStreak = 0;
+            let hearts = 3;
+            let answeredCurrent = false;
+            let endReason = "completed";
+
+            let used5050 = false;
+            let usedTime = false;
+            let timeLeft = 15;
+            const QUESTION_TIME_LIMIT = 15;
+            let timerIntervalId = null;
+
+            let activeSeed = "";
+            let incomingChallenge = null; // { seed, score, nick, len, cat, mode }
+
+            // Stan Firebase
+            let firebaseAppInstance = null;
+            let firebaseDb = null;
+            let firebaseAuth = null;
+            let firebaseUser = null;
+            let firebaseUnsubscribe = null;
+            let firebaseStatsUnsubscribe = null;
+            let isOnlineModeActive = false;
+            let onlineScoresCache = [];
+
+            // Stan statystyk
+            let visitTrackedInSession = false;
+            let pendingOnlineIncrements = { visits: 0, starts: 0, finishes: 0 };
+            let sessionStats = { visits: 0, starts: 0, finishes: 0 };
+            let onlineStats = { visits: 0, starts: 0, finishes: 0 };
+
+            function t(key) {
+                const pack = I18N[currentLang] || I18N.pl;
+                return pack[key];
+            }
+
+            function getCategoryLabel(catKey) {
+                const map = {
+                    all: t("catAll"),
+                    pegasus8bit: t("catPegasus8bit"),
+                    pc: t("catPc"),
+                    ps1consoles: t("catPs1consoles"),
+                    polish: t("catPolish")
+                };
+                return map[catKey] || t("catAll");
+            }
+
+            function getRankName(hitsCount, totalCount) {
+                const ratio = totalCount > 0 ? hitsCount / totalCount : 0;
+                const ranks = t("ranks");
+                for (let i = 0; i < ranks.length; i++) {
+                    if (ratio >= ranks[i].min) {
+                        return currentLang === "en" ? ranks[i].en : ranks[i].pl;
+                    }
+                }
+                return currentLang === "en" ? "NEW PLAYER" : "NOWY GRACZ";
+            }
+
+            // =====================================================================
+            // LOKALNY ZAPAS WYNIKÓW I KONFIGURACJI (Z OCHRONĄ TRY/CATCH)
+            // =====================================================================
+            function readLocalScores() {
+                try {
+                    if (window.localStorage) {
+                        const raw = window.localStorage.getItem("retro_quiz_local_scores_v1");
+                        if (raw) {
+                            const parsed = JSON.parse(raw);
+                            if (Array.isArray(parsed)) return parsed;
+                        }
+                    }
+                } catch (e) {}
+                return Array.isArray(window._retroMemoryFallback.scores)
+                    ? window._retroMemoryFallback.scores.slice()
+                    : [];
+            }
+
+            function writeLocalScores(list) {
+                const safeList = Array.isArray(list) ? list.slice(0, 30) : [];
+                window._retroMemoryFallback.scores = safeList;
+                try {
+                    if (window.localStorage) {
+                        window.localStorage.setItem("retro_quiz_local_scores_v1", JSON.stringify(safeList));
+                    }
+                } catch (e) {}
+            }
+
+            function readSavedFbConfigString() {
+                try {
+                    if (window.localStorage) {
+                        const raw = window.localStorage.getItem("retro_quiz_fb_cfg_v1");
+                        if (raw) return raw;
+                    }
+                } catch (e) {}
+                return window._retroMemoryFallback.fbConfig || "";
+            }
+
+            function saveFbConfigString(str) {
+                window._retroMemoryFallback.fbConfig = str || "";
+                try {
+                    if (window.localStorage) {
+                        if (str) {
+                            window.localStorage.setItem("retro_quiz_fb_cfg_v1", str);
+                        } else {
+                            window.localStorage.removeItem("retro_quiz_fb_cfg_v1");
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            function hasValidDefaultFirebaseConfig() {
+                return Boolean(
+                    DEFAULT_FIREBASE_CONFIG &&
+                    typeof DEFAULT_FIREBASE_CONFIG.apiKey === "string" &&
+                    DEFAULT_FIREBASE_CONFIG.apiKey.trim().length > 0 &&
+                    typeof DEFAULT_FIREBASE_CONFIG.projectId === "string" &&
+                    DEFAULT_FIREBASE_CONFIG.projectId.trim().length > 0
+                );
+            }
+
+            function getInitialFirebaseConfigRaw() {
+                const saved = readSavedFbConfigString();
+                if (saved) return saved;
+                if (typeof __firebase_config !== "undefined" && __firebase_config) {
+                    return typeof __firebase_config === "string"
+                        ? __firebase_config
+                        : JSON.stringify(__firebase_config);
+                }
+                if (hasValidDefaultFirebaseConfig()) {
+                    return JSON.stringify(DEFAULT_FIREBASE_CONFIG);
+                }
+                return "";
+            }
+
+            function parseFirebaseConfigInput(rawInput) {
+                if (!rawInput || typeof rawInput !== "string") return null;
+                const trimmed = rawInput.trim();
+                if (!trimmed) return null;
+
+                try {
+                    const obj = JSON.parse(trimmed);
+                    if (obj && typeof obj === "object" && obj.apiKey && obj.projectId) {
+                        return obj;
+                    }
+                } catch (e) {}
+
+                // Dopuszczamy też wklejenie fragmentu JS z kluczami apiKey i projectId
+                const extractField = function (key) {
+                    const re = new RegExp(key + "\\s*:\\s*[\"']([^\"']+)[\"']");
+                    const match = trimmed.match(re);
+                    return match ? match[1] : "";
+                };
+                const apiKey = extractField("apiKey");
+                const projectId = extractField("projectId");
+                if (apiKey && projectId) {
+                    return {
+                        apiKey: apiKey,
+                        authDomain: extractField("authDomain") || (projectId + ".firebaseapp.com"),
+                        projectId: projectId,
+                        storageBucket: extractField("storageBucket") || (projectId + ".firebasestorage.app"),
+                        messagingSenderId: extractField("messagingSenderId") || "",
+                        appId: extractField("appId") || ""
+                    };
+                }
+                return null;
+            }
+
+            // =====================================================================
+            // AKTUALIZACJA JĘZYKA I UI
+            // =====================================================================
+            function updateTopRecordHUD() {
+                const list = isOnlineModeActive ? onlineScoresCache : readLocalScores();
+                let top = 0;
+                for (let i = 0; i < list.length; i++) {
+                    const pts = Number(list[i].score) || 0;
+                    if (pts > top) top = pts;
+                }
+                if (top < score) top = score;
+                const hudTop = $("hud-top-score");
+                if (hudTop) hudTop.textContent = String(top).padStart(6, "0");
+            }
+
+            function updateModeBadge() {
+                const badge = $("lb-mode-badge");
+                if (!badge) return;
+                if (isOnlineModeActive) {
+                    badge.textContent = t("modeBadgeOnline");
+                    badge.className = "inline-block mt-1 font-arcade text-[8px] sm:text-[9px] px-2.5 py-1 rounded bg-emerald-950/90 border border-emerald-400/60 text-emerald-300";
+                } else {
+                    badge.textContent = t("modeBadgeLocal");
+                    badge.className = "inline-block mt-1 font-arcade text-[8px] sm:text-[9px] px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-slate-300";
+                }
+            }
+
+            function setLanguage(lang) {
+                currentLang = lang === "en" ? "en" : "pl";
+                document.documentElement.lang = currentLang;
+
+                const btnPl = $("btn-lang-pl");
+                const btnEn = $("btn-lang-en");
+                if (btnPl && btnEn) {
+                    if (currentLang === "pl") {
+                        btnPl.className = "px-2.5 py-1.5 font-arcade text-[9px] sm:text-[10px] bg-cyan-500 text-slate-950 font-bold";
+                        btnEn.className = "px-2.5 py-1.5 font-arcade text-[9px] sm:text-[10px] text-slate-300 hover:text-white";
+                    } else {
+                        btnEn.className = "px-2.5 py-1.5 font-arcade text-[9px] sm:text-[10px] bg-cyan-500 text-slate-950 font-bold";
+                        btnPl.className = "px-2.5 py-1.5 font-arcade text-[9px] sm:text-[10px] text-slate-300 hover:text-white";
+                    }
+                }
+
+                if ($("hud-top-label")) $("hud-top-label").textContent = t("topLabel");
+                if ($("menu-kicker")) $("menu-kicker").textContent = t("menuKicker");
+                if ($("menu-subtitle")) $("menu-subtitle").textContent = t("menuSubtitle");
+                if ($("label-round-len")) $("label-round-len").textContent = t("labelRoundLen");
+                if ($("label-category")) $("label-category").textContent = t("labelCategory");
+                if ($("label-game-mode")) $("label-game-mode").textContent = t("labelGameMode");
+
+                if ($("cat-btn-all")) $("cat-btn-all").textContent = t("catAll");
+                if ($("cat-btn-pegasus8bit")) $("cat-btn-pegasus8bit").textContent = t("catPegasus8bit");
+                if ($("cat-btn-pc")) $("cat-btn-pc").textContent = t("catPc");
+                if ($("cat-btn-ps1consoles")) $("cat-btn-ps1consoles").textContent = t("catPs1consoles");
+                if ($("cat-btn-polish")) $("cat-btn-polish").textContent = t("catPolish");
+
+                if ($("mode-btn-standard")) $("mode-btn-standard").textContent = t("modeStandard");
+                if ($("mode-btn-survival")) $("mode-btn-survival").textContent = t("modeSurvival");
+
+                if ($("btn-start-text")) $("btn-start-text").textContent = t("btnStart");
+                if ($("btn-menu-scores")) $("btn-menu-scores").textContent = t("btnScores");
+                if ($("btn-menu-rules")) $("btn-menu-rules").textContent = t("btnRules");
+
+                if ($("game-score-label")) $("game-score-label").textContent = t("scoreLabel");
+                if ($("trivia-title")) $("trivia-title").textContent = t("triviaTitle");
+
+                if ($("result-kicker")) $("result-kicker").textContent = t("resultKicker");
+                if ($("res-label-score")) $("res-label-score").textContent = t("resScore");
+                if ($("res-label-hits")) $("res-label-hits").textContent = t("resHits");
+                if ($("res-label-streak")) $("res-label-streak").textContent = t("resStreak");
+                if ($("label-nick-input")) $("label-nick-input").textContent = t("labelNick");
+                if ($("btn-save-score")) $("btn-save-score").textContent = t("btnSaveScore");
+                if ($("btn-play-again")) $("btn-play-again").textContent = t("btnPlayAgain");
+                if ($("btn-challenge-friend")) $("btn-challenge-friend").textContent = t("btnChallengeFriend");
+                if ($("btn-copy-result")) $("btn-copy-result").textContent = t("btnCopyResult");
+                if ($("btn-download-card")) $("btn-download-card").textContent = t("btnDownloadCard");
+                if ($("btn-see-leaderboard")) $("btn-see-leaderboard").textContent = t("btnSeeLeaderboard");
+
+                if ($("lb-title")) $("lb-title").textContent = t("lbTitle");
+                if ($("btn-toggle-fb-panel")) $("btn-toggle-fb-panel").textContent = t("btnFbConfig");
+                if ($("fb-panel-desc")) $("fb-panel-desc").innerHTML = t("fbPanelDesc");
+                if ($("btn-fb-clear")) $("btn-fb-clear").textContent = t("fbClear");
+                if ($("btn-fb-close")) $("btn-fb-close").textContent = t("fbClose");
+                if ($("btn-fb-save")) $("btn-fb-save").textContent = t("fbConnect");
+
+                if ($("stats-section-title")) $("stats-section-title").textContent = t("statsSectionTitle");
+                if ($("stat-visits-label")) $("stat-visits-label").textContent = t("statVisitsLabel");
+                if ($("stat-starts-label")) $("stat-starts-label").textContent = t("statStartsLabel");
+                if ($("stat-finishes-label")) $("stat-finishes-label").textContent = t("statFinishesLabel");
+
+                if ($("th-nick")) $("th-nick").textContent = t("thNick");
+                if ($("th-points")) $("th-points").textContent = t("thPoints");
+                if ($("th-hits")) $("th-hits").textContent = t("thHits");
+                if ($("th-rank")) $("th-rank").textContent = t("thRank");
+
+                if ($("btn-ask-reset")) $("btn-ask-reset").textContent = t("btnAskReset");
+                if ($("reset-confirm-text")) $("reset-confirm-text").textContent = t("resetConfirmText");
+                if ($("btn-reset-yes")) $("btn-reset-yes").textContent = t("resetYes");
+                if ($("btn-reset-no")) $("btn-reset-no").textContent = t("resetNo");
+                if ($("btn-play-lb-text")) $("btn-play-lb-text").textContent = t("btnPlayLb");
+
+                if ($("rules-title")) $("rules-title").textContent = t("rulesTitle");
+                if ($("rules-content")) $("rules-content").innerHTML = t("rulesHtml")();
+                if ($("btn-back-menu")) $("btn-back-menu").textContent = t("btnBackMenu");
+                if ($("footer-note")) $("footer-note").textContent = t("footerNote");
+
+                updateModeBadge();
+                renderStatsUI();
+                renderChallengeBanner();
+                renderLeaderboard();
+
+                // Jeśli trwa rozgrywka, zaktualizuj bieżące pytanie i ciekawostkę bez przerywania gry
+                if (activeRoundQuestions.length > 0 && !$("screen-game").classList.contains("hidden")) {
+                    renderCurrentQuestion(true);
+                }
+                if (!$("screen-result").classList.contains("hidden")) {
+                    updateResultTexts();
+                }
+            }
+
+            // =====================================================================
+            // ZARZĄDZANIE EKRANAMI
+            // =====================================================================
+            function hideAllScreens() {
+                const ids = ["screen-menu", "screen-game", "screen-result", "screen-leaderboard", "screen-rules"];
+                for (let i = 0; i < ids.length; i++) {
+                    const el = $(ids[i]);
+                    if (el) el.classList.add("hidden");
+                }
+            }
+
+            function goToMenu() {
+                stopTimer();
+                hideAllScreens();
+                const menu = $("screen-menu");
+                if (menu) menu.classList.remove("hidden");
+                renderChallengeBanner();
+                updateTopRecordHUD();
+            }
+
+            function openLeaderboardScreen() {
+                stopTimer();
+                hideAllScreens();
+                const lb = $("screen-leaderboard");
+                if (lb) lb.classList.remove("hidden");
+                renderStatsUI();
+                renderLeaderboard();
+            }
+
+            function openRulesScreen() {
+                stopTimer();
+                hideAllScreens();
+                const rules = $("screen-rules");
+                if (rules) rules.classList.remove("hidden");
+            }
+
+            // =====================================================================
+            // WYZWANIE ZNAJOMEGO (URL QUERY / HASH PARAMS)
+            // =====================================================================
+            function parseChallengeFromUrl() {
+                try {
+                    const searchStr = window.location.search || "";
+                    const hashStr = window.location.hash ? window.location.hash.replace(/^#/, "") : "";
+                    const params = new URLSearchParams(searchStr || hashStr);
+                    const seed = (params.get("seed") || "").trim();
+                    if (!seed) return;
+
+                    const lenVal = parseInt(params.get("len") || "15", 10);
+                    const catVal = params.get("cat") || "all";
+                    const modeVal = params.get("mode") === "survival" ? "survival" : "standard";
+                    const scoreVal = Math.max(0, parseInt(params.get("cscore") || "0", 10) || 0);
+                    const nickVal = (params.get("cnick") || "PLAYER").slice(0, 16);
+
+                    incomingChallenge = {
+                        seed: seed,
+                        len: [10, 15, 25].indexOf(lenVal) !== -1 ? lenVal : 15,
+                        cat: QUESTION_POOL.some(function (q) { return q.cat === catVal; }) ? catVal : "all",
+                        mode: modeVal,
+                        score: scoreVal,
+                        nick: nickVal
+                    };
+
+                    selectedRoundLen = incomingChallenge.len;
+                    selectedCategory = incomingChallenge.cat;
+                    selectedGameMode = incomingChallenge.mode;
+                    syncMenuChips();
+                } catch (e) {}
+            }
+
+            function renderChallengeBanner() {
+                const banner = $("challenge-banner");
+                if (!banner) return;
+                if (!incomingChallenge) {
+                    banner.classList.add("hidden");
+                    return;
+                }
+                banner.classList.remove("hidden");
+                if ($("challenge-banner-title")) {
+                    $("challenge-banner-title").textContent = t("challengeTitle");
+                }
+                if ($("challenge-banner-desc")) {
+                    $("challenge-banner-desc").textContent = t("challengeDesc")(incomingChallenge.nick, incomingChallenge.score);
+                }
+            }
+
+            function buildChallengeUrl() {
+                const nickRaw = ($("player-nick-input") && $("player-nick-input").value.trim()) || "RETRO_FAN";
+                const params = new URLSearchParams();
+                params.set("seed", activeSeed || generateRandomSeed());
+                params.set("len", String(activeRoundQuestions.length || selectedRoundLen));
+                params.set("cat", selectedCategory);
+                params.set("mode", selectedGameMode);
+                params.set("cscore", String(score));
+                params.set("cnick", nickRaw.slice(0, 16));
+                const base = window.location.href.split("#")[0].split("?")[0];
+                return base + "?" + params.toString();
+            }
+
+            // =====================================================================
+            // PRZYGOTOWANIE RUNDY I PYTAŃ
+            // =====================================================================
+            function syncMenuChips() {
+                const lenBtns = document.querySelectorAll(".round-len-btn");
+                for (let i = 0; i < lenBtns.length; i++) {
+                    const b = lenBtns[i];
+                    if (parseInt(b.getAttribute("data-len"), 10) === selectedRoundLen) {
+                        b.classList.add("chip-active");
+                    } else {
+                        b.classList.remove("chip-active");
+                    }
+                }
+
+                const catBtns = document.querySelectorAll(".cat-btn");
+                for (let i = 0; i < catBtns.length; i++) {
+                    const b = catBtns[i];
+                    if (b.getAttribute("data-cat") === selectedCategory) {
+                        b.classList.add("chip-active");
+                    } else {
+                        b.classList.remove("chip-active");
+                    }
+                }
+
+                const stdBtn = $("mode-btn-standard");
+                const srvBtn = $("mode-btn-survival");
+                if (stdBtn && srvBtn) {
+                    if (selectedGameMode === "survival") {
+                        srvBtn.classList.add("chip-active");
+                        stdBtn.classList.remove("chip-active");
+                    } else {
+                        stdBtn.classList.add("chip-active");
+                        srvBtn.classList.remove("chip-active");
+                    }
+                }
+            }
+
+            function buildRoundQuestions(catKey, count, seedStr) {
+                const rng = createSeededRng(seedStr);
+                const pool = catKey === "all"
+                    ? QUESTION_POOL.slice()
+                    : QUESTION_POOL.filter(function (q) { return q.cat === catKey; });
+                const source = pool.length > 0 ? pool : QUESTION_POOL.slice();
+                const shuffledPool = shuffleArray(source, rng);
+                const limit = Math.min(count, shuffledPool.length);
+                const selected = shuffledPool.slice(0, limit);
+
+                return selected.map(function (item) {
+                    const indices = shuffleArray([0, 1, 2, 3], rng);
+                    const newCorrectIndex = indices.indexOf(item.pl.c);
+                    return {
+                        id: item.id,
+                        cat: item.cat,
+                        order: indices,
+                        correctIndex: newCorrectIndex,
+                        pl: {
+                            q: item.pl.q,
+                            a: indices.map(function (idx) { return item.pl.a[idx]; }),
+                            trivia: item.pl.trivia
+                        },
+                        en: {
+                            q: item.en.q,
+                            a: indices.map(function (idx) { return item.en.a[idx]; }),
+                            trivia: item.en.trivia
+                        }
+                    };
+                });
+            }
+
+            function startQuiz() {
+                playRetroTone("start");
+                stopTimer();
+                recordStatEvent("starts");
+
+                if (incomingChallenge && incomingChallenge.seed) {
+                    activeSeed = incomingChallenge.seed;
+                    selectedRoundLen = incomingChallenge.len;
+                    selectedCategory = incomingChallenge.cat;
+                    selectedGameMode = incomingChallenge.mode;
+                    syncMenuChips();
+                } else {
+                    activeSeed = generateRandomSeed();
+                }
+
+                activeRoundQuestions = buildRoundQuestions(selectedCategory, selectedRoundLen, activeSeed);
+                currentQuestionIndex = 0;
+                score = 0;
+                hits = 0;
+                streak = 0;
+                maxStreak = 0;
+                hearts = 3;
+                used5050 = false;
+                usedTime = false;
+                endReason = "completed";
+
+                if ($("score-saved-msg")) {
+                    $("score-saved-msg").classList.add("hidden");
+                    $("score-saved-msg").textContent = "";
+                }
+
+                hideAllScreens();
+                const gameScreen = $("screen-game");
+                if (gameScreen) gameScreen.classList.remove("hidden");
+
+                updateGameHUD();
+                renderCurrentQuestion(false);
+            }
+
+            // =====================================================================
+            // ZEGAR ODPOWIEDZI
+            // =====================================================================
+            function stopTimer() {
+                if (timerIntervalId) {
+                    clearInterval(timerIntervalId);
+                    timerIntervalId = null;
+                }
+            }
+
+            function updateTimerVisuals() {
+                const timerBox = $("game-timer-box");
+                const bar = $("timer-progress-bar");
+                if (timerBox) {
+                    timerBox.textContent = Math.max(0, timeLeft) + "s";
+                    if (timeLeft <= 4) {
+                        timerBox.className = "font-arcade text-xs sm:text-sm px-3 py-1.5 rounded-xl bg-rose-950/90 border-2 border-rose-400 text-rose-200 blink-arcade";
+                    } else {
+                        timerBox.className = "font-arcade text-xs sm:text-sm px-3 py-1.5 rounded-xl bg-slate-900 border-2 border-cyan-400/60 text-cyan-300";
+                    }
+                }
+                if (bar) {
+                    const pct = Math.max(0, Math.min(100, (timeLeft / QUESTION_TIME_LIMIT) * 100));
+                    bar.style.width = pct + "%";
+                }
+            }
+
+            function startQuestionTimer() {
+                stopTimer();
+                timeLeft = QUESTION_TIME_LIMIT;
+                updateTimerVisuals();
+
+                timerIntervalId = setInterval(function () {
+                    if (answeredCurrent) return;
+                    timeLeft -= 1;
+                    updateTimerVisuals();
+                    if (timeLeft <= 0) {
+                        stopTimer();
+                        handleTimeOut();
+                    }
+                }, 1000);
+            }
+
+            // =====================================================================
+            // RENDEROWANIE PYTANIA I ODPOWIEDZI
+            // =====================================================================
+            function updateGameHUD() {
+                const total = activeRoundQuestions.length || selectedRoundLen;
+                if ($("game-q-counter")) {
+                    $("game-q-counter").textContent = "Q " + (currentQuestionIndex + 1) + "/" + total;
+                }
+                if ($("game-streak-badge")) {
+                    $("game-streak-badge").textContent = "🔥 x" + Math.max(1, streak + 1);
+                }
+                if ($("game-score-val")) {
+                    $("game-score-val").textContent = String(score);
+                }
+                const heartsEl = $("game-hearts");
+                if (heartsEl) {
+                    if (selectedGameMode === "survival") {
+                        heartsEl.classList.remove("hidden");
+                        const full = "❤️".repeat(Math.max(0, hearts));
+                        const empty = "🖤".repeat(Math.max(0, 3 - hearts));
+                        heartsEl.textContent = full + empty;
+                    } else {
+                        heartsEl.classList.add("hidden");
+                    }
+                }
+
+                const btn5050 = $("btn-powerup-5050");
+                const btnTime = $("btn-powerup-time");
+                if (btn5050) btn5050.disabled = used5050 || answeredCurrent;
+                if (btnTime) btnTime.disabled = usedTime || answeredCurrent;
+            }
+
+            function renderCurrentQuestion(preserveAnsweredState) {
+                const qObj = activeRoundQuestions[currentQuestionIndex];
+                if (!qObj) return;
+
+                const langPack = qObj[currentLang] || qObj.pl;
+                if ($("game-cat-pill")) $("game-cat-pill").textContent = getCategoryLabel(qObj.cat);
+                if ($("question-text")) $("question-text").textContent = langPack.q;
+
+                const container = $("answers-container");
+                if (!container) return;
+
+                const letters = ["A", "B", "C", "D"];
+                container.innerHTML = "";
+
+                for (let i = 0; i < langPack.a.length; i++) {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.setAttribute("data-action", "answer");
+                    btn.setAttribute("data-answer-index", String(i));
+                    btn.className = "answer-btn rounded-2xl p-3.5 sm:p-4 text-left flex items-center gap-3";
+
+                    const badge = document.createElement("span");
+                    badge.className = "font-arcade text-[10px] sm:text-xs w-7 h-7 rounded-lg bg-slate-800 border border-cyan-400/40 text-cyan-300 flex items-center justify-center shrink-0";
+                    badge.textContent = letters[i];
+
+                    const label = document.createElement("span");
+                    label.className = "text-xs sm:text-sm font-semibold text-slate-100 leading-snug";
+                    label.textContent = langPack.a[i];
+
+                    btn.appendChild(badge);
+                    btn.appendChild(label);
+
+                    if (preserveAnsweredState && answeredCurrent) {
+                        btn.disabled = true;
+                        if (i === qObj.correctIndex) {
+                            btn.classList.add("answer-correct");
+                        }
+                    }
+
+                    container.appendChild(btn);
+                }
+
+                if ($("trivia-text")) $("trivia-text").textContent = langPack.trivia;
+
+                if (!preserveAnsweredState) {
+                    answeredCurrent = false;
+                    if ($("trivia-box")) $("trivia-box").classList.add("hidden");
+                    if ($("next-step-wrap")) $("next-step-wrap").classList.add("hidden");
+                    updateGameHUD();
+                    startQuestionTimer();
+                } else if (answeredCurrent) {
+                    const isLast = currentQuestionIndex >= activeRoundQuestions.length - 1;
+                    if ($("btn-next-question")) {
+                        $("btn-next-question").textContent = isLast ? t("btnFinish") : t("btnNext");
+                    }
+                }
+            }
+
+            function revealAfterAnswer(chosenIdx, timedOut) {
+                if (answeredCurrent) return;
+                answeredCurrent = true;
+                stopTimer();
+
+                const qObj = activeRoundQuestions[currentQuestionIndex];
+                if (!qObj) return;
+
+                const isCorrect = !timedOut && chosenIdx === qObj.correctIndex;
+                const btns = document.querySelectorAll("#answers-container .answer-btn");
+                for (let i = 0; i < btns.length; i++) {
+                    btns[i].disabled = true;
+                    const idx = parseInt(btns[i].getAttribute("data-answer-index"), 10);
+                    if (idx === qObj.correctIndex) {
+                        btns[i].classList.add("answer-correct");
+                    } else if (!timedOut && idx === chosenIdx && !isCorrect) {
+                        btns[i].classList.add("answer-wrong");
+                    }
+                }
+
+                if (isCorrect) {
+                    hits += 1;
+                    streak += 1;
+                    if (streak > maxStreak) maxStreak = streak;
+                    const multiplier = 1 + Math.min(4, (streak - 1) * 0.25);
+                    const gained = Math.round((100 + Math.max(0, timeLeft) * 10) * multiplier);
+                    score += gained;
+                    playRetroTone("correct");
+                } else {
+                    streak = 0;
+                    playRetroTone("wrong");
+                    if (selectedGameMode === "survival") {
+                        hearts = Math.max(0, hearts - 1);
+                    }
+                }
+
+                updateGameHUD();
+                updateTopRecordHUD();
+
+                const langPack = qObj[currentLang] || qObj.pl;
+                if ($("trivia-text")) $("trivia-text").textContent = langPack.trivia;
+                if ($("trivia-box")) $("trivia-box").classList.remove("hidden");
+
+                const isLast = currentQuestionIndex >= activeRoundQuestions.length - 1 || (selectedGameMode === "survival" && hearts <= 0);
+                if (selectedGameMode === "survival" && hearts <= 0) {
+                    endReason = "survival_out";
+                }
+                if ($("btn-next-question")) {
+                    $("btn-next-question").textContent = isLast ? t("btnFinish") : t("btnNext");
+                }
+                if ($("next-step-wrap")) $("next-step-wrap").classList.remove("hidden");
+            }
+
+            function selectAnswer(idx) {
+                if (answeredCurrent) return;
+                revealAfterAnswer(idx, false);
+            }
+
+            function handleTimeOut() {
+                if (answeredCurrent) return;
+                showToast(t("toastTimeout"));
+                revealAfterAnswer(-1, true);
+            }
+
+            function nextStep() {
+                playRetroTone("click");
+                if (selectedGameMode === "survival" && hearts <= 0) {
+                    showResult();
+                    return;
+                }
+                if (currentQuestionIndex + 1 < activeRoundQuestions.length) {
+                    currentQuestionIndex += 1;
+                    renderCurrentQuestion(false);
+                } else {
+                    showResult();
+                }
+            }
+
+            // =====================================================================
+            // POWER-UPY: 50/50 ORAZ +5s
+            // =====================================================================
+            function usePowerup5050() {
+                if (answeredCurrent) return;
+                if (used5050) {
+                    showToast(t("toastPowerupUsed"));
+                    return;
+                }
+                const qObj = activeRoundQuestions[currentQuestionIndex];
+                if (!qObj) return;
+
+                const wrongIndices = [0, 1, 2, 3].filter(function (i) { return i !== qObj.correctIndex; });
+                const toHide = shuffleArray(wrongIndices, Math.random).slice(0, 2);
+
+                const btns = document.querySelectorAll("#answers-container .answer-btn");
+                for (let i = 0; i < btns.length; i++) {
+                    const idx = parseInt(btns[i].getAttribute("data-answer-index"), 10);
+                    if (toHide.indexOf(idx) !== -1) {
+                        btns[i].classList.add("answer-dimmed");
+                        btns[i].disabled = true;
+                    }
+                }
+
+                used5050 = true;
+                playRetroTone("powerup");
+                updateGameHUD();
+                showToast(t("toastPowerup5050"));
+            }
+
+            function usePowerupTime() {
+                if (answeredCurrent) return;
+                if (usedTime) {
+                    showToast(t("toastPowerupUsed"));
+                    return;
+                }
+                usedTime = true;
+                timeLeft += 5;
+                updateTimerVisuals();
+                updateGameHUD();
+                playRetroTone("powerup");
+                showToast(t("toastPowerupTime"));
+            }
+
+            // =====================================================================
+            // PODSUMOWANIE RUNDY, KARTA PNG I WYNIKI
+            // =====================================================================
+            function updateResultTexts() {
+                const total = activeRoundQuestions.length || selectedRoundLen;
+                const rankTitle = getRankName(hits, total);
+                if ($("result-rank-title")) $("result-rank-title").textContent = rankTitle;
+                if ($("result-reason")) {
+                    $("result-reason").textContent = endReason === "survival_out"
+                        ? t("reasonSurvivalOut")
+                        : t("reasonCompleted");
+                }
+                if ($("res-val-score")) $("res-val-score").textContent = String(score);
+                if ($("res-val-hits")) $("res-val-hits").textContent = hits + "/" + total;
+                if ($("res-val-streak")) $("res-val-streak").textContent = String(maxStreak);
+
+                const compareBox = $("challenge-compare-box");
+                if (compareBox) {
+                    if (incomingChallenge) {
+                        compareBox.classList.remove("hidden");
+                        if (currentLang === "en") {
+                            compareBox.textContent = score >= incomingChallenge.score
+                                ? "🏆 You beat " + incomingChallenge.nick + "'s score (" + incomingChallenge.score + " pts)!"
+                                : "⚔️ " + incomingChallenge.nick + " led with " + incomingChallenge.score + " pts — try again!";
+                        } else {
+                            compareBox.textContent = score >= incomingChallenge.score
+                                ? "🏆 Pokonałeś wynik " + incomingChallenge.nick + " (" + incomingChallenge.score + " pkt)!"
+                                : "⚔️ " + incomingChallenge.nick + " miał " + incomingChallenge.score + " pkt — spróbuj jeszcze raz!";
+                        }
+                    } else {
+                        compareBox.classList.add("hidden");
+                    }
+                }
+            }
+
+            function showResult() {
+                stopTimer();
+                playRetroTone("start");
+                recordStatEvent("finishes");
+                updateTopRecordHUD();
+
+                hideAllScreens();
+                const resScreen = $("screen-result");
+                if (resScreen) resScreen.classList.remove("hidden");
+
+                updateResultTexts();
+            }
+
+            function copyTextToClipboard(text, successMessage) {
+                try {
+                    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                        navigator.clipboard.writeText(text).then(function () {
+                            showToast(successMessage);
+                        }).catch(function () {
+                            fallbackCopy(text, successMessage);
+                        });
+                        return;
+                    }
+                } catch (e) {}
+                fallbackCopy(text, successMessage);
+            }
+
+            function fallbackCopy(text, successMessage) {
+                try {
+                    const ta = document.createElement("textarea");
+                    ta.value = text;
+                    ta.style.position = "fixed";
+                    ta.style.opacity = "0";
+                    document.body.appendChild(ta);
+                    ta.focus();
+                    ta.select();
+                    document.execCommand("copy");
+                    document.body.removeChild(ta);
+                    showToast(successMessage);
+                } catch (e) {
+                    showToast(text);
+                }
+            }
+
+            function downloadScoreCardPng() {
+                try {
+                    const canvas = $("result-card-canvas");
+                    if (!canvas) return;
+                    const ctx = canvas.getContext("2d");
+                    if (!ctx) return;
+
+                    const total = activeRoundQuestions.length || selectedRoundLen;
+                    const rankTitle = getRankName(hits, total);
+                    const nick = (($("player-nick-input") && $("player-nick-input").value.trim()) || "RETRO_FAN").slice(0, 16);
+
+                    // Tło karty
+                    const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                    grad.addColorStop(0, "#090d1f");
+                    grad.addColorStop(0.5, "#151033");
+                    grad.addColorStop(1, "#071a24");
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    // Neonowa ramka
+                    ctx.strokeStyle = "#00f5d4";
+                    ctx.lineWidth = 6;
+                    ctx.strokeRect(22, 22, canvas.width - 44, canvas.height - 44);
+
+                    ctx.strokeStyle = "rgba(255, 42, 133, 0.65)";
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(34, 34, canvas.width - 68, canvas.height - 68);
+
+                    // Nagłówek
+                    ctx.fillStyle = "#00f5d4";
+                    ctx.font = "bold 20px 'Press Start 2P', monospace";
+                    ctx.fillText("RETRO GAMING QUIZ ARCADE", 64, 92);
+
+                    ctx.fillStyle = "#f472b6";
+                    ctx.font = "bold 15px 'Press Start 2P', monospace";
+                    ctx.fillText("RANK: " + rankTitle, 64, 134);
+
+                    // Nick i punkty
+                    ctx.fillStyle = "#ffffff";
+                    ctx.font = "bold 36px Inter, sans-serif";
+                    ctx.fillText(nick, 64, 210);
+
+                    ctx.fillStyle = "#34d399";
+                    ctx.font = "bold 46px 'Press Start 2P', monospace";
+                    ctx.fillText(String(score) + " PTS", 64, 285);
+
+                    // Statystyki
+                    ctx.fillStyle = "#cbd5e1";
+                    ctx.font = "600 22px Inter, sans-serif";
+                    const hitsLabel = currentLang === "en" ? "Hits" : "Trafienia";
+                    const streakLabel = currentLang === "en" ? "Max streak" : "Maks. seria";
+                    const eraLabel = getCategoryLabel(selectedCategory);
+                    ctx.fillText(hitsLabel + ": " + hits + "/" + total + "   •   " + streakLabel + ": " + maxStreak, 64, 355);
+
+                    ctx.fillStyle = "#fbbf24";
+                    ctx.font = "600 18px Inter, sans-serif";
+                    ctx.fillText(eraLabel + "   •   SEED: " + (activeSeed || "CLASSIC"), 64, 412);
+
+                    const dataUrl = canvas.toDataURL("image/png");
+                    const link = document.createElement("a");
+                    link.download = "retro-quiz-score-" + nick.toLowerCase().replace(/[^a-z0-9_-]/g, "_") + ".png";
+                    link.href = dataUrl;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+
+                    playRetroTone("correct");
+                    showToast(t("toastCardDownloaded"));
+                } catch (e) {
+                    showToast("PNG export error");
+                }
+            }
+
+            // =====================================================================
+            // STATYSTYKI AKTYWNOŚCI (WEJŚCIA, STARTY, UKOŃCZONE GRY) + FIREBASE
+            // =====================================================================
+            function getStatsDocRef() {
+                const sdk = window._retroFirebaseSDK;
+                if (!sdk || !firebaseDb) return null;
+                const appId = typeof __app_id !== "undefined" ? __app_id : "retro-quiz-arcade";
+                return sdk.doc(firebaseDb, "artifacts", appId, "public", "data", "retro_quiz_stats", "global");
+            }
+
+            function renderStatsUI() {
+                const activeStats = isOnlineModeActive ? onlineStats : sessionStats;
+                const visitsEl = $("stat-visits-val");
+                const startsEl = $("stat-starts-val");
+                const finishesEl = $("stat-finishes-val");
+                const sourceBadge = $("stats-source-badge");
+
+                if (visitsEl) visitsEl.textContent = String(Math.max(0, Number(activeStats.visits) || 0));
+                if (startsEl) startsEl.textContent = String(Math.max(0, Number(activeStats.starts) || 0));
+                if (finishesEl) finishesEl.textContent = String(Math.max(0, Number(activeStats.finishes) || 0));
+
+                if (sourceBadge) {
+                    if (isOnlineModeActive) {
+                        sourceBadge.textContent = t("statsSourceOnline");
+                        sourceBadge.className = "font-arcade text-[8px] sm:text-[9px] px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/60 text-emerald-300";
+                    } else {
+                        sourceBadge.textContent = t("statsSourceLocal");
+                        sourceBadge.className = "font-arcade text-[8px] sm:text-[9px] px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300";
+                    }
+                }
+            }
+
+            async function flushPendingOnlineStats() {
+                const sdk = window._retroFirebaseSDK;
+                if (!isOnlineModeActive || !firebaseDb || !firebaseUser || !sdk) return;
+
+                const toFlush = {
+                    visits: pendingOnlineIncrements.visits,
+                    starts: pendingOnlineIncrements.starts,
+                    finishes: pendingOnlineIncrements.finishes
+                };
+                if (toFlush.visits <= 0 && toFlush.starts <= 0 && toFlush.finishes <= 0) return;
+
+                pendingOnlineIncrements = { visits: 0, starts: 0, finishes: 0 };
+
+                try {
+                    const statsDocRef = getStatsDocRef();
+                    if (!statsDocRef) return;
+                    const payload = { updatedAt: sdk.serverTimestamp() };
+                    if (toFlush.visits > 0) payload.visits = sdk.increment(toFlush.visits);
+                    if (toFlush.starts > 0) payload.starts = sdk.increment(toFlush.starts);
+                    if (toFlush.finishes > 0) payload.finishes = sdk.increment(toFlush.finishes);
+                    await sdk.setDoc(statsDocRef, payload, { merge: true });
+                } catch (err) {
+                    pendingOnlineIncrements.visits += toFlush.visits;
+                    pendingOnlineIncrements.starts += toFlush.starts;
+                    pendingOnlineIncrements.finishes += toFlush.finishes;
+                }
+            }
+
+            async function recordStatEvent(eventKey) {
+                if (eventKey !== "visits" && eventKey !== "starts" && eventKey !== "finishes") return;
+
+                sessionStats[eventKey] = (sessionStats[eventKey] || 0) + 1;
+                renderStatsUI();
+
+                const sdk = window._retroFirebaseSDK;
+                if (isOnlineModeActive && firebaseDb && firebaseUser && sdk) {
+                    try {
+                        const statsDocRef = getStatsDocRef();
+                        if (!statsDocRef) return;
+                        const payload = { updatedAt: sdk.serverTimestamp() };
+                        payload[eventKey] = sdk.increment(1);
+                        await sdk.setDoc(statsDocRef, payload, { merge: true });
+                    } catch (err) {
+                        pendingOnlineIncrements[eventKey] = (pendingOnlineIncrements[eventKey] || 0) + 1;
+                    }
+                } else {
+                    pendingOnlineIncrements[eventKey] = (pendingOnlineIncrements[eventKey] || 0) + 1;
+                }
+            }
+
+            function subscribeToOnlineStats() {
+                const sdk = window._retroFirebaseSDK;
+                if (!sdk || !firebaseDb) return;
+
+                if (firebaseStatsUnsubscribe) {
+                    try { firebaseStatsUnsubscribe(); } catch (e) {}
+                    firebaseStatsUnsubscribe = null;
+                }
+
+                try {
+                    const statsDocRef = getStatsDocRef();
+                    if (!statsDocRef) return;
+
+                    firebaseStatsUnsubscribe = sdk.onSnapshot(
+                        statsDocRef,
+                        function (docSnap) {
+                            if (docSnap && docSnap.exists()) {
+                                const data = docSnap.data() || {};
+                                onlineStats = {
+                                    visits: Number(data.visits) || 0,
+                                    starts: Number(data.starts) || 0,
+                                    finishes: Number(data.finishes) || 0
+                                };
+                            } else {
+                                onlineStats = {
+                                    visits: sessionStats.visits,
+                                    starts: sessionStats.starts,
+                                    finishes: sessionStats.finishes
+                                };
+                            }
+                            renderStatsUI();
+                        },
+                        function () {
+                            renderStatsUI();
+                        }
+                    );
+                } catch (err) {
+                    renderStatsUI();
+                }
+            }
+
+            // =====================================================================
+            // TABELA WYNIKÓW HIGH SCORES (FIREBASE FIRESTORE + TRYB LOKALNY)
+            // =====================================================================
+            function getScoresCollectionRef() {
+                const sdk = window._retroFirebaseSDK;
+                if (!sdk || !firebaseDb) return null;
+                const appId = typeof __app_id !== "undefined" ? __app_id : "retro-quiz-arcade";
+                return sdk.collection(firebaseDb, "artifacts", appId, "public", "data", "retro_quiz_highscores");
+            }
+
+            function sortScoresList(list) {
+                return list.slice().sort(function (a, b) {
+                    const diffScore = (Number(b.score) || 0) - (Number(a.score) || 0);
+                    if (diffScore !== 0) return diffScore;
+                    return (Number(b.hits) || 0) - (Number(a.hits) || 0);
+                });
+            }
+
+            function renderLeaderboard() {
+                const tbody = $("leaderboard-tbody");
+                if (!tbody) return;
+
+                const sourceList = isOnlineModeActive ? onlineScoresCache : readLocalScores();
+                const sorted = sortScoresList(sourceList).slice(0, 10);
+
+                tbody.innerHTML = "";
+                if (sorted.length === 0) {
+                    const tr = document.createElement("tr");
+                    const td = document.createElement("td");
+                    td.colSpan = 5;
+                    td.className = "py-6 px-4 text-center text-slate-400 text-xs sm:text-sm";
+                    td.textContent = t("emptyLeaderboard");
+                    tr.appendChild(td);
+                    tbody.appendChild(tr);
+                    updateTopRecordHUD();
+                    return;
+                }
+
+                for (let i = 0; i < sorted.length; i++) {
+                    const row = sorted[i];
+                    const tr = document.createElement("tr");
+                    tr.className = "hover:bg-slate-900/60";
+
+                    const tdPos = document.createElement("td");
+                    tdPos.className = "py-3 px-3 font-arcade text-[10px] text-amber-300";
+                    tdPos.textContent = String(i + 1);
+
+                    const tdNick = document.createElement("td");
+                    tdNick.className = "py-3 px-3 font-semibold text-white";
+                    tdNick.textContent = String(row.nick || "PLAYER").slice(0, 16);
+
+                    const tdScore = document.createElement("td");
+                    tdScore.className = "py-3 px-3 font-arcade text-[10px] sm:text-xs text-cyan-300";
+                    tdScore.textContent = String(Number(row.score) || 0);
+
+                    const tdHits = document.createElement("td");
+                    tdHits.className = "py-3 px-3 text-emerald-300 font-medium";
+                    const totalQ = Number(row.total) || 15;
+                    tdHits.textContent = (Number(row.hits) || 0) + "/" + totalQ;
+
+                    const tdRank = document.createElement("td");
+                    tdRank.className = "py-3 px-3 text-xs text-purple-300 font-semibold";
+                    tdRank.textContent = row.rank || getRankName(Number(row.hits) || 0, totalQ);
+
+                    tr.appendChild(tdPos);
+                    tr.appendChild(tdNick);
+                    tr.appendChild(tdScore);
+                    tr.appendChild(tdHits);
+                    tr.appendChild(tdRank);
+                    tbody.appendChild(tr);
+                }
+
+                updateTopRecordHUD();
+            }
+
+            function subscribeToOnlineScores() {
+                const sdk = window._retroFirebaseSDK;
+                if (!sdk || !firebaseDb) return;
+
+                if (firebaseUnsubscribe) {
+                    try { firebaseUnsubscribe(); } catch (e) {}
+                    firebaseUnsubscribe = null;
+                }
+
+                try {
+                    const colRef = getScoresCollectionRef();
+                    if (!colRef) return;
+
+                    firebaseUnsubscribe = sdk.onSnapshot(
+                        colRef,
+                        function (snapshot) {
+                            const items = [];
+                            snapshot.forEach(function (docSnap) {
+                                const d = docSnap.data() || {};
+                                items.push({
+                                    id: docSnap.id,
+                                    nick: String(d.nick || "PLAYER").slice(0, 16),
+                                    score: Number(d.score) || 0,
+                                    hits: Number(d.hits) || 0,
+                                    total: Number(d.total) || 15,
+                                    rank: String(d.rank || "")
+                                });
+                            });
+                            onlineScoresCache = sortScoresList(items);
+                            renderLeaderboard();
+                        },
+                        function () {
+                            renderLeaderboard();
+                        }
+                    );
+                } catch (err) {}
+            }
+
+            async function connectFirebase(rawConfigText, notifyUser) {
+                const sdk = window._retroFirebaseSDK;
+                const parsedConfig = parseFirebaseConfigInput(rawConfigText);
+
+                if (!parsedConfig) {
+                    isOnlineModeActive = false;
+                    updateModeBadge();
+                    renderStatsUI();
+                    renderLeaderboard();
+                    if (notifyUser) {
+                        showToast(t("toastFbInvalid"));
+                    }
+                    return false;
+                }
+
+                if (!sdk) {
+                    isOnlineModeActive = false;
+                    updateModeBadge();
+                    renderStatsUI();
+                    renderLeaderboard();
+                    return false;
+                }
+
+                try {
+                    if (firebaseUnsubscribe) {
+                        try { firebaseUnsubscribe(); } catch (e) {}
+                        firebaseUnsubscribe = null;
+                    }
+                    if (firebaseStatsUnsubscribe) {
+                        try { firebaseStatsUnsubscribe(); } catch (e) {}
+                        firebaseStatsUnsubscribe = null;
+                    }
+
+                    const existingApps = sdk.getApps();
+                    for (let i = 0; i < existingApps.length; i++) {
+                        await sdk.deleteApp(existingApps[i]);
+                    }
+
+                    firebaseAppInstance = sdk.initializeApp(parsedConfig);
+                    firebaseAuth = sdk.getAuth(firebaseAppInstance);
+                    firebaseDb = sdk.getFirestore(firebaseAppInstance);
+
+                    if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+                        await sdk.signInWithCustomToken(firebaseAuth, __initial_auth_token);
+                    } else {
+                        await sdk.signInAnonymously(firebaseAuth);
+                    }
+
+                    firebaseUser = firebaseAuth.currentUser;
+                    isOnlineModeActive = true;
+                    saveFbConfigString(JSON.stringify(parsedConfig));
+                    updateModeBadge();
+                    renderStatsUI();
+
+                    subscribeToOnlineScores();
+                    subscribeToOnlineStats();
+                    await flushPendingOnlineStats();
+
+                    if (notifyUser) {
+                        showToast(t("toastFbConnected"));
+                    }
+                    return true;
+                } catch (err) {
+                    isOnlineModeActive = false;
+                    firebaseUser = null;
+                    updateModeBadge();
+                    renderStatsUI();
+                    renderLeaderboard();
+                    if (notifyUser) {
+                        showToast(t("toastFbLocalFallback"));
+                    }
+                    return false;
+                }
+            }
+
+            async function handleSaveScore() {
+                const nickInput = $("player-nick-input");
+                const nick = (nickInput && nickInput.value.trim()) || "";
+                if (!nick) {
+                    showToast(t("toastEnterNick"));
+                    if (nickInput) nickInput.focus();
+                    return;
+                }
+
+                const total = activeRoundQuestions.length || selectedRoundLen;
+                const entry = {
+                    nick: nick.slice(0, 16),
+                    score: score,
+                    hits: hits,
+                    total: total,
+                    rank: getRankName(hits, total),
+                    category: selectedCategory,
+                    mode: selectedGameMode
+                };
+
+                const localList = readLocalScores();
+                localList.push(entry);
+                writeLocalScores(sortScoresList(localList).slice(0, 20));
+
+                const sdk = window._retroFirebaseSDK;
+                if (isOnlineModeActive && firebaseDb && firebaseUser && sdk) {
+                    try {
+                        const colRef = getScoresCollectionRef();
+                        if (colRef) {
+                            await sdk.addDoc(colRef, {
+                                nick: entry.nick,
+                                score: entry.score,
+                                hits: entry.hits,
+                                total: entry.total,
+                                rank: entry.rank,
+                                category: entry.category,
+                                mode: entry.mode,
+                                uid: firebaseUser.uid || "",
+                                createdAt: sdk.serverTimestamp()
+                            });
+                        }
+                    } catch (e) {}
+                }
+
+                playRetroTone("correct");
+                renderLeaderboard();
+                const savedMsg = $("score-saved-msg");
+                if (savedMsg) {
+                    savedMsg.textContent = t("scoreSaved");
+                    savedMsg.classList.remove("hidden");
+                }
+                showToast(t("scoreSaved"));
+            }
+
+            // =====================================================================
+            // DELEGOWANIE ZDARZEŃ KLIKNIĘĆ
+            // =====================================================================
+            function bindEvents() {
+                document.addEventListener("click", function (ev) {
+                    const target = ev.target && ev.target.closest ? ev.target.closest("[data-action]") : null;
+                    if (!target) return;
+
+                    const action = target.getAttribute("data-action");
+                    switch (action) {
+                        case "go-menu":
+                            playRetroTone("click");
+                            goToMenu();
+                            break;
+                        case "toggle-sound":
+                            soundEnabled = !soundEnabled;
+                            const sfxBtn = $("btn-sound-toggle");
+                            if (sfxBtn) sfxBtn.textContent = soundEnabled ? "🔊 SFX" : "🔇 SFX";
+                            if (soundEnabled) playRetroTone("click");
+                            break;
+                        case "set-lang":
+                            playRetroTone("click");
+                            setLanguage(target.getAttribute("data-lang") || "pl");
+                            break;
+                        case "select-round-len": {
+                            playRetroTone("click");
+                            const len = parseInt(target.getAttribute("data-len") || "15", 10);
+                            if ([10, 15, 25].indexOf(len) !== -1) {
+                                selectedRoundLen = len;
+                                syncMenuChips();
+                            }
+                            break;
+                        }
+                        case "select-category": {
+                            playRetroTone("click");
+                            const cat = target.getAttribute("data-cat") || "all";
+                            selectedCategory = cat;
+                            syncMenuChips();
+                            break;
+                        }
+                        case "select-game-mode": {
+                            playRetroTone("click");
+                            const mode = target.getAttribute("data-mode") === "survival" ? "survival" : "standard";
+                            selectedGameMode = mode;
+                            syncMenuChips();
+                            break;
+                        }
+                        case "clear-challenge":
+                            playRetroTone("click");
+                            incomingChallenge = null;
+                            renderChallengeBanner();
+                            break;
+                        case "start-game":
+                            startQuiz();
+                            break;
+                        case "open-leaderboard":
+                            playRetroTone("click");
+                            openLeaderboardScreen();
+                            break;
+                        case "open-rules":
+                            playRetroTone("click");
+                            openRulesScreen();
+                            break;
+                        case "answer": {
+                            const idx = parseInt(target.getAttribute("data-answer-index") || "-1", 10);
+                            if (idx >= 0) selectAnswer(idx);
+                            break;
+                        }
+                        case "next-question":
+                            nextStep();
+                            break;
+                        case "powerup-5050":
+                            usePowerup5050();
+                            break;
+                        case "powerup-time":
+                            usePowerupTime();
+                            break;
+                        case "save-score":
+                            handleSaveScore();
+                            break;
+                        case "challenge-friend": {
+                            playRetroTone("click");
+                            const url = buildChallengeUrl();
+                            copyTextToClipboard(url, t("toastCopiedChallenge"));
+                            break;
+                        }
+                        case "copy-result": {
+                            playRetroTone("click");
+                            const total = activeRoundQuestions.length || selectedRoundLen;
+                            const rankTitle = getRankName(hits, total);
+                            const summary = "RETRO QUIZ ARCADE • " + rankTitle + " • " + score + " pts (" + hits + "/" + total + ")";
+                            copyTextToClipboard(summary, t("toastCopiedResult"));
+                            break;
+                        }
+                        case "download-card":
+                            downloadScoreCardPng();
+                            break;
+                        case "toggle-firebase-panel": {
+                            playRetroTone("click");
+                            const panel = $("firebase-config-panel");
+                            if (panel) panel.classList.toggle("hidden");
+                            break;
+                        }
+                        case "clear-firebase": {
+                            playRetroTone("click");
+                            if (firebaseUnsubscribe) {
+                                try { firebaseUnsubscribe(); } catch (e) {}
+                                firebaseUnsubscribe = null;
+                            }
+                            if (firebaseStatsUnsubscribe) {
+                                try { firebaseStatsUnsubscribe(); } catch (e) {}
+                                firebaseStatsUnsubscribe = null;
+                            }
+                            isOnlineModeActive = false;
+                            firebaseUser = null;
+                            saveFbConfigString("");
+                            if ($("firebase-config-input")) $("firebase-config-input").value = "";
+                            updateModeBadge();
+                            renderStatsUI();
+                            renderLeaderboard();
+                            showToast(t("toastFbLocalFallback"));
+                            break;
+                        }
+                        case "save-firebase": {
+                            playRetroTone("click");
+                            const cfgInput = $("firebase-config-input");
+                            const raw = cfgInput ? cfgInput.value : "";
+                            connectFirebase(raw, true).then(function (ok) {
+                                if (ok && $("firebase-config-panel")) {
+                                    $("firebase-config-panel").classList.add("hidden");
+                                }
+                            });
+                            break;
+                        }
+                        case "ask-reset-scores": {
+                            playRetroTone("click");
+                            const box = $("reset-confirm-box");
+                            if (box) box.classList.remove("hidden");
+                            break;
+                        }
+                        case "cancel-reset-scores": {
+                            playRetroTone("click");
+                            const box = $("reset-confirm-box");
+                            if (box) box.classList.add("hidden");
+                            break;
+                        }
+                        case "confirm-reset-scores": {
+                            playRetroTone("click");
+                            writeLocalScores([]);
+                            const box = $("reset-confirm-box");
+                            if (box) box.classList.add("hidden");
+                            renderLeaderboard();
+                            showToast(t("toastScoresCleared"));
+                            break;
+                        }
+                    }
+                });
+
+                window.addEventListener("retro-firebase-sdk-ready", function () {
+                    const initialRawConfig = getInitialFirebaseConfigRaw();
+                    if (initialRawConfig && !isOnlineModeActive) {
+                        connectFirebase(initialRawConfig, false);
+                    }
+                });
+            }
+
+            // =====================================================================
+            // INICJALIZACJA APLIKACJI
+            // =====================================================================
+            function initApp() {
+                bindEvents();
+
+                if (!visitTrackedInSession) {
+                    visitTrackedInSession = true;
+                    recordStatEvent("visits");
+                }
+
+                const initialRawConfig = getInitialFirebaseConfigRaw();
+                const cfgInput = $("firebase-config-input");
+                if (cfgInput && initialRawConfig) {
+                    cfgInput.value = initialRawConfig;
+                }
+
+                parseChallengeFromUrl();
+                setLanguage("pl");
+
+                if (window._retroFirebaseSDK && initialRawConfig) {
+                    connectFirebase(initialRawConfig, false);
+                }
+            }
+
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", initApp);
+            } else {
+                initApp();
+            }
+        })();
+    </script>
+</body>
+</html>
